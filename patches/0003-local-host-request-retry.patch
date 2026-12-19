@@ -1,0 +1,741 @@
+diff --git a/apps/desktop/README.i18n.yaml b/apps/desktop/README.i18n.yaml
+index 1aed0e1ce6..5444b0b6b9 100644
+--- a/apps/desktop/README.i18n.yaml
++++ b/apps/desktop/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: 127ea90553cb6af7
+   zh: 7b1c5aec8558c684
+ /deepseek-harness-desktop/application-overview:
+-  en: 74773b0bb2257cb1
+-  zh: c96a0024bf6e17c1
++  en: 1614107605a0871b
++  zh: 12ddd35d9b249bfa
+ /deepseek-harness-desktop/terminal-command:
+   en: 988bf8bb84cf7c9a
+   zh: 28cefc949c7f52ce
+diff --git a/apps/desktop/README.md b/apps/desktop/README.md
+index e9c24ed7a4..c5ab21b29b 100644
+--- a/apps/desktop/README.md
++++ b/apps/desktop/README.md
+@@ -37,7 +37,7 @@ Electron caches the last confirmed UI language in `userData/desktop/locale-cache
+ 
+ Desktop analytics follows the [product collection policy](../../packages/client/product-analytics/README.md), including its live application setting. Web usage is excluded. Update installation waits for its local analytics intake before locking API admission and stopping the Host. Intake has a one-second deadline; failure does not prevent installation, and collector delivery is not awaited.
+ 
+-The desktop application is an Electron shell around the complete dsh Web application. An Electron RunAsNode child starts the shared profile runner, and Electron immediately loads the packaged Web entry at `dsh-app://app/`. Its shared loading page waits for Host boot injections, then starts the client without navigating to another document. Electron forwards application HTTP requests to the authenticated Web Host, dropping connection-level response headers (`transfer-encoding`, `connection`, `keep-alive`) that describe the Node fetch rather than the resource, and marking plugin bundle responses `no-store` because their per-launch revisions would only accumulate in Chromium's disk cache; WebSocket streams connect to that Host with credentials attached only for the owned application window. Node IPC carries boot injections, readiness, and shutdown. Desktop listens on an OS-assigned port by default, so it cannot collide with Web’s `3080` or a reserved port; a `webserver.config.port` patch can override it. Native Host requests explicitly send the Desktop credential as a `dsh-desktop-session` Cookie header, and no Electron session stores it; each Host start removes `dsh-auth-*` cookies that earlier releases left in the default session, because cookies ignore ports and would otherwise accompany every request to `127.0.0.1`.
++The desktop application is an Electron shell around the complete dsh Web application. An Electron RunAsNode child starts the shared profile runner, and Electron immediately loads the packaged Web entry at `dsh-app://app/`. Its shared loading page waits for Host boot injections, then starts the client without navigating to another document. Electron forwards application HTTP requests to the authenticated Web Host, dropping connection-level response headers (`transfer-encoding`, `connection`, `keep-alive`) that describe the Node fetch rather than the resource, and marking plugin bundle responses `no-store` because their per-launch revisions would only accumulate in Chromium's disk cache; WebSocket streams connect to that Host with credentials attached only for the owned application window. Node IPC carries boot injections, readiness, and shutdown. Desktop listens on an OS-assigned port by default, so it cannot collide with Web’s `3080` or a reserved port; a `webserver.config.port` patch can override it. Native Host requests explicitly send the Desktop credential as a `dsh-desktop-session` Cookie header, and no Electron session stores it; each Host start removes `dsh-auth-*` cookies that earlier releases left in the default session, because cookies ignore ports and would otherwise accompany every request to `127.0.0.1`. Requests to the Host travel over loopback TCP, where endpoint-security agents and filtering proxies can hold a new connection for a verdict or close a reused one. A request whose route only reads, listed in `host-reads.ts` after an audit of the Host's handlers, is repeated when its connection fails before any response arrives or the answer is `408`, `425`, `502`, `503`, or `504`: up to eight repeats with growing waits. Plugin bundles and read RPCs are answered from local disk or memory, so each attempt waits fifteen seconds for response headers and a repeat waits twice as long as the attempt before it; a body that already streams is never cut. Other reads may wait on a remote service and are never cut short. The read RPCs the shell sends before the first window follow the same rule with longer waits, so a delayed loopback path yields a late window instead of a fatal report. The body of a repeated RPC is held in memory for the repeat; a read whose body exceeds a mebibyte is forwarded once. Every other request is forwarded once: the Host does not de-duplicate RPC ids, and some of its routes act, so a repeat could run an operation twice.
+ 
+ Electron generates a fresh random credential for each owned Host process. After the child's `starting` message, the main process sends it in a private `desktop-auth` IPC message. The Host creates an owner Peer and registers a Desktop authentication Provider before publishing its single `ready` message with the ordinary Host URL and that Peer's startup injections. Electron keeps the credential in main-process memory and attaches it to HTTP and WebSocket requests for that Host; the renderer receives boot data rather than the credential. Desktop proceeds directly after readiness, without the browser Token URL-to-Cookie exchange. While awaiting the credential, a shutdown request receives `shutdown-complete` and exits with status 0; parent disconnection exits with status 0 without starting the profile. Invalid or duplicate credential delivery remains an authentication failure.
+ 
+diff --git a/apps/desktop/README.zh.md b/apps/desktop/README.zh.md
+index c7f20026eb..342a9bc227 100644
+--- a/apps/desktop/README.zh.md
++++ b/apps/desktop/README.zh.md
+@@ -37,7 +37,7 @@ Electron 在 `userData/desktop/locale-cache` 缓存最近确认的界面语言
+ 
+ 桌面埋点遵循[产品采集策略](../../packages/client/product-analytics/README.zh.md)及其动态应用配置，不包含 Web 使用情况。安装更新会等待该操作的本地埋点接收请求结束，再锁定 API 准入并停止 Host。接收请求的时限为一秒，失败不会阻止安装，也不等待收集端完成发送。
+ 
+-桌面应用是完整 dsh Web 应用外的一层 Electron 壳。Electron RunAsNode 子进程启动共享 profile runner，Electron 立即从 `dsh-app://app/` 加载打包内的 Web 入口。共享加载页等待 Host 启动注入，然后在同一文档中启动客户端。Electron 将应用 HTTP 请求转发给已认证的 Web Host，转发时丢弃描述 Node fetch 连接而非资源本身的响应头（`transfer-encoding`、`connection`、`keep-alive`），并把插件 bundle 响应标记为 `no-store`，因为其每次启动都变化的 revision 只会在 Chromium 磁盘缓存中累积；WebSocket 流连接到该 Host，仅为归属的应用窗口附加凭据。Node IPC 承载启动注入、就绪与关闭。Desktop 默认监听系统分配的端口，因此不会与 Web 的 `3080` 或系统保留端口冲突；可通过 `webserver.config.port` patch 覆盖。原生 Host 请求通过 `dsh-desktop-session` Cookie 头显式发送 Desktop 凭据，任何 Electron session 都不保存它；每次启动 Host 时都会移除早期版本遗留在默认 session 中的 `dsh-auth-*` Cookie，因为 Cookie 不区分端口，否则这些 Cookie 会随每个发往 `127.0.0.1` 的请求一并发送。
++桌面应用是完整 dsh Web 应用外的一层 Electron 壳。Electron RunAsNode 子进程启动共享 profile runner，Electron 立即从 `dsh-app://app/` 加载打包内的 Web 入口。共享加载页等待 Host 启动注入，然后在同一文档中启动客户端。Electron 将应用 HTTP 请求转发给已认证的 Web Host，转发时丢弃描述 Node fetch 连接而非资源本身的响应头（`transfer-encoding`、`connection`、`keep-alive`），并把插件 bundle 响应标记为 `no-store`，因为其每次启动都变化的 revision 只会在 Chromium 磁盘缓存中累积；WebSocket 流连接到该 Host，仅为归属的应用窗口附加凭据。Node IPC 承载启动注入、就绪与关闭。Desktop 默认监听系统分配的端口，因此不会与 Web 的 `3080` 或系统保留端口冲突；可通过 `webserver.config.port` patch 覆盖。原生 Host 请求通过 `dsh-desktop-session` Cookie 头显式发送 Desktop 凭据，任何 Electron session 都不保存它；每次启动 Host 时都会移除早期版本遗留在默认 session 中的 `dsh-auth-*` Cookie，因为 Cookie 不区分端口，否则这些 Cookie 会随每个发往 `127.0.0.1` 的请求一并发送。发往 Host 的请求走回环 TCP，终端安全软件和过滤代理可能扣住新连接等待裁决，或者关闭被复用的连接。路由确认只做读取的请求（见 `host-reads.ts`，其中的清单是对 Host 各处理函数逐个审计后得出的）在连接于任何响应到达前失败，或应答为 `408`、`425`、`502`、`503`、`504` 时会重发：最多重发八次、等待时间逐次加长。插件包和只读 RPC 由本地磁盘或内存作答，因此每次尝试有十五秒等待响应头，重发的等待时长是前一次尝试的两倍；已经开始流的响应体不会被切断。其它读取可能要等远程服务，永远不会被提前切断。Electron 壳在首个窗口出现前自己发出的只读 RPC 遵循同样的规则、等待更久，因此回环路径迟缓时得到的是晚出现的窗口，而不是致命错误报告。被重发的 RPC，其请求体留在内存里供重发使用；请求体超过 1 MiB 的读取只转发一次。其余请求一律只转发一次：Host 不对 RPC id 去重，而且部分路由会执行操作，重发可能让操作执行两次。
+ 
+ Electron 为每个自行启动的 Host 进程生成新的随机凭据。收到子进程的 `starting` 消息后，主进程通过私有 `desktop-auth` IPC 消息交付凭据。Host 创建 owner Peer 并注册 Desktop 认证 Provider，然后发送唯一的 `ready` 消息，携带普通 Host URL 和该 Peer 的启动注入。Electron 将凭据保存在主进程内存中，为发往该 Host 的 HTTP 和 WebSocket 请求附加凭据；渲染进程只接收启动数据。Desktop 在就绪后直接继续启动，无需浏览器 Token URL 换 Cookie 的步骤。等待凭据期间收到 shutdown 时，Host 回复 `shutdown-complete` 并以状态0退出；父通道断开时以状态0退出，不启动 profile。非法或重复凭据交付仍作为认证失败处理。
+ 
+diff --git a/apps/desktop/src/host-reads.ts b/apps/desktop/src/host-reads.ts
+new file mode 100644
+index 0000000000..3987de6de8
+--- /dev/null
++++ b/apps/desktop/src/host-reads.ts
+@@ -0,0 +1,84 @@
++/**
++ * @module @deepseek-ai/dsh-desktop/host-reads — Host requests that only read, and may therefore be sent again.
++ *
++ * The Host does not de-duplicate RPC ids, and a few of its GET routes act (they open files, or issue a
++ * credential). So a request is only repeated when its route is known to read alone. The lists below were
++ * audited against the Host at commit 3c8592f541 (v0.3.0-rc.2); a route that is not listed is sent once, as
++ * before. After taking a newer upstream revision, audit its new routes before adding them here.
++ */
++import { LOCAL_REQUEST_RETRY, REMOTE_REQUEST_RETRY, type TransientRetryPolicy } from './transient-retry.ts'
++
++/** GET and HEAD routes whose handler reads alone; the same path under another method may act. */
++const READ_GET_ROUTES: ReadonlySet<string> = new Set([
++  '/api/file', '/api/session.export', '/api/session.markdown',
++  '/api/present.host', '/api/present.open', '/api/changes.summary', '/api/changes.diff', '/api/changes.open',
++  '/api/plugin-market/detail-file', '/api/plugin-manager/detail-file', '/api/experimental-inspector/bootstrap',
++  '/open-in-app/apps', '/pairing/client.js',
++])
++
++/** GET and HEAD routes that begin with one of these also read alone. */
++const READ_GET_PREFIXES: readonly string[] = ['/plugins/', '/open-in-app/icons/']
++
++/** Plugin bundles and their assets: the only forwarded files the Host serves from its own disk. */
++const PLUGIN_BUNDLE_PATH = /^\/plugins\//u
++
++/**
++ * RPC methods whose Host handler reads local state alone: it writes nothing, leaves no process or watcher
++ * behind, resumes no Session, contacts no remote service, and answers within seconds.
++ */
++const READ_RPC_METHODS: ReadonlySet<string> = new Set([
++  // files shown in the page: text, PDF, office documents and images all arrive through these
++  'workspaceFiles/list', 'workspaceFiles/read', 'workspaceFiles/readBytes', 'workspaceFiles/search', 'workspaceFiles/stat',
++  'desktopFiles/applications', 'desktopFiles/canOpen', 'directoryPicker/list',
++  // conversations
++  'session/attachment', 'session/events', 'session/list', 'session/page', 'session/state', 'sessionReferenceResolver/candidates',
++  // catalogs the page lists
++  'account/getState', 'account/hasRunningAccountTasks', 'agentPresets/list', 'agentPresets/read', 'commands/list',
++  'connectors/scanImports', 'credentials/describe', 'llm/listConfigurableProviders', 'llm/listProviders',
++  'permissionPresets/catalog', 'pluginInventory/list', 'pluginManager/listBundles', 'pluginManager/listPlugins',
++  'pluginManager/listVersionExemptions', 'pluginMarket/listIndexes', 'pluginRecommendations/describe',
++  'productAnalytics/enabled', 'settings/describe', 'web/listProviders',
++  // terminals and scheduled tasks
++  'schedule/catalog', 'schedule/deliveryLimits', 'schedule/history', 'schedule/list', 'schedule/view',
++  'terminal/list', 'terminal/shells',
++])
++
++const RPC_PATH = /^\/api\/([^/]+)\/([^/]+)$/u
++
++/**
++ * The RPC method a path names, when it names one.
++ * @param pathname - Path of a request to the application origin.
++ * @returns `<namespace>/<name>`, or `undefined` for any other path.
++ */
++export function rpcMethodOf(pathname: string): string | undefined {
++  const match = RPC_PATH.exec(pathname)
++  return match === null ? undefined : `${match[1]}/${match[2]}`
++}
++
++/**
++ * Whether the Host answers an RPC method by reading alone, so that sending it twice changes nothing.
++ * @param method - RPC method, as `<namespace>/<name>`.
++ * @returns Whether a failed request may be repeated.
++ */
++export function isReadRpcMethod(method: string): boolean {
++  return READ_RPC_METHODS.has(method)
++}
++
++/**
++ * How a request that only reads is repeated after its connection fails.
++ * The Host answers plugin bundles and read RPCs from its own disk or memory, so a connection that stays
++ * silent is cut early and the request is sent again. Other reads may wait on a remote service and are never
++ * cut short.
++ * @param method - HTTP method of the request.
++ * @param pathname - Path of the request.
++ * @returns The policy for a request that only reads, or `undefined` for a request that must arrive once.
++ */
++export function readRetryPolicy(method: string, pathname: string): TransientRetryPolicy | undefined {
++  if (method === 'GET' || method === 'HEAD') {
++    if (PLUGIN_BUNDLE_PATH.test(pathname)) return LOCAL_REQUEST_RETRY
++    if (READ_GET_ROUTES.has(pathname) || READ_GET_PREFIXES.some(prefix => pathname.startsWith(prefix))) return REMOTE_REQUEST_RETRY
++    return undefined
++  }
++  if (method === 'POST' && isReadRpcMethod(rpcMethodOf(pathname) ?? '')) return LOCAL_REQUEST_RETRY
++  return undefined
++}
+diff --git a/apps/desktop/src/transient-retry.ts b/apps/desktop/src/transient-retry.ts
+new file mode 100644
+index 0000000000..b3babaecc3
+--- /dev/null
++++ b/apps/desktop/src/transient-retry.ts
+@@ -0,0 +1,151 @@
++/**
++ * @module @deepseek-ai/dsh-desktop/transient-retry — repeats of local Host requests that failed before any
++ * response arrived.
++ *
++ * The Desktop Host listens on a loopback TCP port, and the shell reaches it with ordinary HTTP. Software that
++ * inspects local connections (endpoint security agents, filtering proxies) can hold a new connection for its
++ * verdict or close a reused one, so a request dies before the Host answers. One such failure must not decide
++ * the outcome: a request that only reads is sent again until a response arrives or the policy is exhausted.
++ * Which requests only read is decided by the caller (see `host-reads.ts`); every other request is sent once.
++ */
++
++/** Responses that describe a failed or delayed hop rather than the Host's own decision about the request. */
++const TRANSIENT_RESPONSE_STATUSES: ReadonlySet<number> = new Set([408, 425, 502, 503, 504])
++
++/** How long `fetch` itself waits for response headers; a repeat never waits longer. */
++const FETCH_HEADERS_TIMEOUT_MS = 300_000
++
++/** Stands in for a caller that cannot cancel. */
++const NEVER_ABORTED = new AbortController().signal
++
++/** How often and how long one kind of request repeats after a transient failure. */
++export interface TransientRetryPolicy {
++  /** The wait before each repeat, in order; the length of this list is the number of repeats. */
++  readonly delaysMs: readonly number[]
++  /**
++   * The longest wait for a response's headers on the first attempt; each repeat waits twice as long, up to
++   * {@link FETCH_HEADERS_TIMEOUT_MS}. Omitted: every attempt keeps the limit of `fetch` itself.
++   */
++  readonly headerTimeoutMs?: number
++}
++
++/** Requests the Host answers from its own disk or memory within seconds: a stalled connection is cut early. */
++export const LOCAL_REQUEST_RETRY: TransientRetryPolicy = {
++  delaysMs: [250, 500, 1000, 2000, 4000, 4000, 4000, 4000], headerTimeoutMs: 15_000,
++}
++
++/** Requests whose answer may depend on a remote service: a slow answer is never cut short. */
++export const REMOTE_REQUEST_RETRY: TransientRetryPolicy = {
++  delaysMs: [250, 500, 1000, 2000, 4000, 4000, 4000, 4000],
++}
++
++/** The read RPCs the shell itself sends, those before the first window included: a late window is worth an early fatal report. */
++export const STARTUP_READ_RETRY: TransientRetryPolicy = {
++  delaysMs: [500, 1000, 2000, 4000, 8000, 8000, 8000], headerTimeoutMs: 20_000,
++}
++
++/**
++ * Whether an HTTP status describes the path to the Host rather than the Host's answer.
++ * @param status - Response status.
++ * @returns Whether the same request may be sent again.
++ */
++export function isTransientHostResponse(status: number): boolean {
++  return TRANSIENT_RESPONSE_STATUSES.has(status)
++}
++
++/**
++ * Whether a thrown error means no response arrived. `fetch` reports every transport failure as a `TypeError`
++ * with a `cause`; an aborted attempt is its own deadline or the caller's cancellation.
++ * @param error - Rejection of an attempt.
++ * @param caller - Signal owned by the original caller, if any.
++ * @returns Whether the failure came from the connection and the caller did not cancel.
++ */
++export function isTransientHostFailure(error: unknown, caller: AbortSignal | undefined): boolean {
++  if (caller?.aborted === true) return false
++  if (!(error instanceof Error)) return false
++  if (error.name === 'AbortError' || error.name === 'TimeoutError') return true
++  // A `TypeError` without a `cause` is a misuse of `fetch`, which a repeat would not fix.
++  return error instanceof TypeError && 'cause' in error
++}
++
++/** Injection points for tests; production waits with timers and spreads repeats with jitter. */
++export interface TransientRetryHooks {
++  /** @param ms - Requested wait. @param signal - Caller's cancellation. @returns After the wait, or rejects when cancelled. */
++  sleep?(ms: number, signal?: AbortSignal): Promise<void>
++  /** @returns A fraction in [0, 1) added to each wait, up to one half of it. */
++  random?(): number
++}
++
++const sleep = (ms: number, signal?: AbortSignal): Promise<void> => {
++  const waiting = Promise.withResolvers<void>()
++  const timer = setTimeout(() => { signal?.removeEventListener('abort', cancel); waiting.resolve() }, ms)
++  // The caller's own cancellation reason is the rejection.
++  const cancel = (): void => { clearTimeout(timer); waiting.reject(signal?.reason) }
++  signal?.addEventListener('abort', cancel, { once: true })
++  if (signal?.aborted === true) cancel()
++  return waiting.promise
++}
++
++/** Wait before a repeat, through the test hook when there is one. */
++async function wait(hooks: TransientRetryHooks, ms: number, signal: AbortSignal | undefined): Promise<void> {
++  if (hooks.sleep !== undefined) {
++    await hooks.sleep(ms, signal)
++    return
++  }
++  await sleep(ms, signal)
++}
++
++/** The deadline of one attempt; its timer never keeps the process alive. */
++interface Deadline {
++  readonly signal: AbortSignal
++  stop(): void
++}
++
++function startDeadline(ms: number): Deadline {
++  const controller = new AbortController()
++  const timer = setTimeout(() => { controller.abort(new DOMException('desktop: Host response timed out', 'TimeoutError')) }, ms)
++  timer.unref()
++  return { signal: controller.signal, stop: () => { clearTimeout(timer) } }
++}
++
++/**
++ * Run an attempt until it produces a response, repeating it after a transient failure.
++ * The attempt receives a signal that ends at the policy's header timeout for that attempt; once the attempt
++ * resolves, that deadline no longer applies to what it returned.
++ * @param policy - Repeats and waits.
++ * @param caller - Signal owned by the original caller; its cancellation is never overridden.
++ * @param attempt - One attempt, given the signal of that attempt.
++ * @param responseFailed - Reports whether a response is a transient status and discards it; omitted when every response stands.
++ * @param hooks - Test injection points.
++ * @returns The first response that stands.
++ * @throws The last error when the policy is exhausted or the caller cancelled.
++ */
++export async function withTransientRetry<T>(
++  policy: TransientRetryPolicy, caller: AbortSignal | undefined,
++  attempt: (signal: AbortSignal) => Promise<T>,
++  responseFailed?: (response: T) => Promise<boolean>,
++  hooks: TransientRetryHooks = {},
++): Promise<T> {
++  for (let index = 0; ; index += 1) {
++    const last = index >= policy.delaysMs.length
++    // A repeat gets more time than the attempt before it: a connection that a local agent holds fails fast,
++    // while an answer the Host really computes slowly still arrives on a later repeat.
++    const leash = policy.headerTimeoutMs === undefined
++      ? undefined : Math.min(policy.headerTimeoutMs * 2 ** index, FETCH_HEADERS_TIMEOUT_MS)
++    const deadline = leash === undefined ? undefined : startDeadline(leash)
++    let signal: AbortSignal
++    if (deadline === undefined) signal = caller ?? NEVER_ABORTED
++    else if (caller === undefined) signal = deadline.signal
++    else signal = AbortSignal.any([caller, deadline.signal])
++    try {
++      const response = await attempt(signal)
++      deadline?.stop()
++      if (last || responseFailed === undefined || !(await responseFailed(response))) return response
++    } catch (error) {
++      deadline?.stop()
++      if (last || !isTransientHostFailure(error, caller)) throw error
++    }
++    const jitter = 1 + (hooks.random === undefined ? Math.random() : hooks.random()) * 0.5
++    await wait(hooks, (policy.delaysMs[index] ?? 0) * jitter, caller)
++  }
++}
+diff --git a/apps/desktop/src/web-document.ts b/apps/desktop/src/web-document.ts
+index 41bd08a729..10bd597cbe 100644
+--- a/apps/desktop/src/web-document.ts
++++ b/apps/desktop/src/web-document.ts
+@@ -1,6 +1,8 @@
+ /** Local Web document and authenticated HTTP forwarding for the application window. */
+ import { readFile } from 'node:fs/promises'
+ import { extname, resolve, sep } from 'node:path'
++import { readRetryPolicy } from './host-reads.ts'
++import { isTransientHostResponse, withTransientRetry } from './transient-retry.ts'
+ 
+ const MIME: Readonly<Record<string, string>> = {
+   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+@@ -70,11 +72,66 @@ const WITHHELD_RESPONSE_HEADERS = [
+ /** Host routes whose responses carry immutable cache headers keyed by a per-process revision. */
+ const PLUGIN_BUNDLE_PATH = /^\/plugins\//u
+ 
++/** The largest RPC body held in memory for a repeat; a larger one goes out once. */
++const REPEATABLE_BODY_LIMIT = 1_048_576
++
++/**
++ * Read the body of an RPC the page sends, so that a repeat can carry it again. Electron hands the body over
++ * as a stream without a length, so it is counted while it is read. The arguments of a read are small; a body
++ * too large to hold comes back as a stream, and the RPC is sent once.
++ * @param request - Request from the application origin.
++ * @returns The bytes, or the request body as a stream that continues where the reading stopped.
++ */
++async function readRpcBody(request: Request): Promise<Uint8Array<ArrayBuffer> | ReadableStream<Uint8Array>> {
++  if (request.body === null) return new Uint8Array(0)
++  const reader = request.body.getReader()
++  const chunks: Uint8Array[] = []
++  let size = 0
++  for (;;) {
++    const { done, value } = await reader.read()
++    if (done) break
++    size += value.byteLength
++    if (size > REPEATABLE_BODY_LIMIT) return continues(chunks, value, reader)
++    chunks.push(value)
++  }
++  const body = new Uint8Array(size)
++  let offset = 0
++  for (const chunk of chunks) {
++    body.set(chunk, offset)
++    offset += chunk.byteLength
++  }
++  return body
++}
++
++/** The bytes already read, then whatever the request's body still yields. */
++function continues(
++  read: Uint8Array[], next: Uint8Array, reader: ReadableStreamDefaultReader<Uint8Array>,
++): ReadableStream<Uint8Array> {
++  const pending = [...read, next]
++  return new ReadableStream<Uint8Array>({
++    async pull(controller) {
++      const chunk = pending.shift()
++      if (chunk !== undefined) {
++        controller.enqueue(chunk)
++        return
++      }
++      const { done, value } = await reader.read()
++      if (done) controller.close()
++      else controller.enqueue(value)
++    },
++    cancel: reason => reader.cancel(reason),
++  })
++}
++
+ /**
+  * Forward local application requests to its authenticated Host, preserving streaming and cancellation.
+  * Plugin bundle responses lose their `cache-control` for `no-store`: the Host marks them immutable
+  * under a revision that changes every launch, so Chromium's disk cache would only accumulate bundles
+  * no later launch can reuse.
++ * A request that only reads (see `host-reads.ts`) is repeated when its connection fails before any response
++ * arrives or the answer describes a failed hop: the page cannot recover a plugin script it failed to load.
++ * The body of such an RPC is held in memory for the repeat. Every other request, an upload or an operation,
++ * is forwarded once, as is a read whose body is too large to hold.
+  * @param request - Request from the application origin.
+  * @param host - Owned Host URL.
+  * @param cookie - Desktop-private credential carried in the Cookie header for the owned Host.
+@@ -90,8 +147,26 @@ export async function forwardWebRequest(request: Request, host: string, cookie:
+   const headers = new Headers(request.headers)
+   for (const name of ['host', 'origin', 'cookie', 'sec-fetch-site']) headers.delete(name)
+   headers.set('cookie', cookie)
+-  const init = { method: request.method, headers, body: request.body, signal: request.signal, duplex: 'half', redirect: 'manual' as const }
+-  const response = await fetch(target, init)
++  const init = { method: request.method, headers, body: request.body, signal: request.signal, duplex: 'half' as const, redirect: 'manual' as const }
++  let send: (signal: AbortSignal) => Promise<Response> = signal => fetch(target, { ...init, signal })
++  let policy = readRetryPolicy(request.method, source.pathname)
++  if (policy !== undefined && request.method === 'POST') {
++    const body = await readRpcBody(request)
++    const posted = { method: 'POST', headers, redirect: 'manual' as const }
++    if (body instanceof ReadableStream) {
++      // Too large to hold for a repeat: it goes out once, as the page sent it.
++      const streamed = { ...posted, body, duplex: 'half' as const }
++      policy = undefined
++      send = signal => fetch(target, { ...streamed, signal })
++    } else send = signal => fetch(target, { ...posted, body, signal })
++  }
++  const failed = async (candidate: Response): Promise<boolean> => {
++    if (!isTransientHostResponse(candidate.status)) return false
++    await candidate.body?.cancel()
++    return true
++  }
++  const response = policy === undefined
++    ? await send(request.signal) : await withTransientRetry(policy, request.signal, send, failed)
+   const outgoing = new Headers(response.headers)
+   for (const name of WITHHELD_RESPONSE_HEADERS) outgoing.delete(name)
+   if (PLUGIN_BUNDLE_PATH.test(source.pathname)) outgoing.set('cache-control', 'no-store')
+diff --git a/apps/desktop/src/welcome-backend.ts b/apps/desktop/src/welcome-backend.ts
+index 1c8fd919d0..20d9575cab 100644
+--- a/apps/desktop/src/welcome-backend.ts
++++ b/apps/desktop/src/welcome-backend.ts
+@@ -3,6 +3,8 @@ import type { ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/typ
+ 
+ import { randomUUID } from 'node:crypto'
+ import { desktopAccountBackend, type DesktopAccountBackend } from './account-backend.ts'
++import { isReadRpcMethod } from './host-reads.ts'
++import { isTransientHostResponse, STARTUP_READ_RETRY, withTransientRetry, type TransientRetryHooks, type TransientRetryPolicy } from './transient-retry.ts'
+ 
+ /** Metadata needed before the native entry or workspace becomes visible. */
+ export interface WelcomeState {
+@@ -38,15 +40,19 @@ function record(value: unknown): value is Record<string, unknown> {
+ 
+ /**
+  * Connect the native HTTP client to the Desktop Host; every request sends `cookie` explicitly and uses no cookie jar.
++ * A read RPC is repeated after its connection fails before any response arrives, so a delayed loopback path
++ * yields a late window rather than a fatal report. Every other request is sent once.
+  * @param hostUrl - URL of the running Desktop Host; only its origin is used.
+  * @param cookie - Desktop-private authentication header for this owned Host.
+  * @param send - HTTP client for Host requests.
++ * @param retry - Policy and hooks for repeating reads; defaults suit the packaged application.
+  * @returns metadata reads and write-only credential operations over standard RPC.
+  */
+ export function connectDesktopWelcome(
+   hostUrl: string,
+   cookie: string,
+   send: (input: string, init?: RequestInit) => Promise<Response> = fetch,
++  retry: { readonly policy?: TransientRetryPolicy; readonly hooks?: TransientRetryHooks } = {},
+ ): DesktopWelcomeBackend {
+   const origin = new URL(hostUrl).origin
+   const invoke = async (
+@@ -55,11 +61,18 @@ export function connectDesktopWelcome(
+   ): Promise<unknown> => {
+     const rpcId = randomUUID()
+     const method = `${request.namespace}/${request.method}`
+-    const response = await send(new URL(`/api/${method}`, origin).href, {
+-      method: 'POST', redirect: 'error', ...(signal === undefined ? {} : { signal }),
++    const post = (attemptSignal?: AbortSignal): Promise<Response> => send(new URL(`/api/${method}`, origin).href, {
++      method: 'POST', redirect: 'error', ...(attemptSignal === undefined ? {} : { signal: attemptSignal }),
+       headers: { 'content-type': 'application/json', cookie },
+       body: JSON.stringify({ type: 'client-request', rpcId, method, payload: { args: request.args } }),
+     })
++    const response = isReadRpcMethod(method)
++      ? await withTransientRetry(retry.policy ?? STARTUP_READ_RETRY, signal, post, async (candidate) => {
++        if (!isTransientHostResponse(candidate.status)) return false
++        await candidate.body?.cancel()
++        return true
++      }, retry.hooks ?? {})
++      : await post(signal)
+     if (!response.ok) throw new Error('desktop welcome: Web request failed')
+     const envelope: unknown = await response.json()
+     if (!record(envelope) || envelope.type !== 'server-response' || envelope.rpcId !== rpcId
+diff --git a/apps/desktop/tests/host-reads.spec.ts b/apps/desktop/tests/host-reads.spec.ts
+new file mode 100644
+index 0000000000..969bb826a7
+--- /dev/null
++++ b/apps/desktop/tests/host-reads.spec.ts
+@@ -0,0 +1,34 @@
++/** Only audited routes are sent again; a request that may act arrives once, whatever fails on the way. */
++import { describe, expect, it } from 'vitest'
++import { isReadRpcMethod, readRetryPolicy, rpcMethodOf } from '../src/host-reads.ts'
++import { LOCAL_REQUEST_RETRY, REMOTE_REQUEST_RETRY } from '../src/transient-retry.ts'
++
++describe('Host routes that only read', () => {
++  it('names the RPC method of an API path and nothing else', () => {
++    expect(rpcMethodOf('/api/workspaceFiles/read')).toBe('workspaceFiles/read')
++    expect(rpcMethodOf('/api/a/b/c')).toBeUndefined()
++    expect(rpcMethodOf('/api/session.export')).toBeUndefined()
++    expect(isReadRpcMethod('workspaceFiles/read')).toBe(true)
++    expect(isReadRpcMethod('workspaceFiles/write')).toBe(false)
++    expect(isReadRpcMethod('session/prompt')).toBe(false)
++  })
++
++  it('cuts a stalled plugin bundle or read RPC short and never a read that may wait on a remote service', () => {
++    expect(readRetryPolicy('GET', '/plugins/??a/client.js&rev=1')).toBe(LOCAL_REQUEST_RETRY)
++    expect(readRetryPolicy('HEAD', '/plugins/a/client.js')).toBe(LOCAL_REQUEST_RETRY)
++    expect(readRetryPolicy('POST', '/api/workspaceFiles/read')).toBe(LOCAL_REQUEST_RETRY)
++    expect(readRetryPolicy('GET', '/api/plugin-market/detail-file')).toBe(REMOTE_REQUEST_RETRY)
++    expect(readRetryPolicy('GET', '/open-in-app/icons/1')).toBe(REMOTE_REQUEST_RETRY)
++    expect(REMOTE_REQUEST_RETRY).not.toHaveProperty('headerTimeoutMs')
++  })
++
++  it('leaves a route that may act, under any method, to a single send', () => {
++    expect(readRetryPolicy('GET', '/connect')).toBeUndefined()
++    expect(readRetryPolicy('GET', '/')).toBeUndefined()
++    expect(readRetryPolicy('GET', '/api/state')).toBeUndefined()
++    expect(readRetryPolicy('POST', '/api/present.open')).toBeUndefined()
++    expect(readRetryPolicy('PUT', '/api/file')).toBeUndefined()
++    expect(readRetryPolicy('POST', '/api/session/prompt')).toBeUndefined()
++    expect(readRetryPolicy('POST', '/api/upload')).toBeUndefined()
++  })
++})
+diff --git a/apps/desktop/tests/transient-retry.spec.ts b/apps/desktop/tests/transient-retry.spec.ts
+new file mode 100644
+index 0000000000..1a2dbf4921
+--- /dev/null
++++ b/apps/desktop/tests/transient-retry.spec.ts
+@@ -0,0 +1,65 @@
++/** Repeats of local Host requests stop at the first real answer, at the caller's cancellation, and at the policy's end. */
++import { expect, it, vi } from 'vitest'
++import { isTransientHostFailure, withTransientRetry } from '../src/transient-retry.ts'
++
++const cut = new TypeError('fetch failed', { cause: new Error('other side closed') })
++
++/** An attempt that never answers and gives up when its signal ends. */
++function stalled(): (signal: AbortSignal) => Promise<string> {
++  return signal => new Promise<string>((_resolve, reject) => {
++    signal.addEventListener('abort', () => { reject(signal.reason as Error) }, { once: true })
++  })
++}
++
++/** An attempt that answers after a while, whatever happens to its signal. */
++function slow(ms: number): (signal: AbortSignal) => Promise<string> {
++  return () => new Promise<string>((resolve) => { setTimeout(() => { resolve('slow answer') }, ms) })
++}
++
++it('waits before each repeat, spreads the repeats, and leaves a finished attempt un-aborted', async () => {
++  const sleep = vi.fn<(ms: number, signal?: AbortSignal) => Promise<void>>(async () => {})
++  const attempt = vi.fn<(signal: AbortSignal) => Promise<string>>().mockRejectedValueOnce(cut).mockRejectedValueOnce(cut).mockResolvedValue('answer')
++  const signals: AbortSignal[] = []
++  expect(await withTransientRetry({ delaysMs: [100, 300], headerTimeoutMs: 1000 }, undefined,
++    (signal) => { signals.push(signal); return attempt(signal) }, undefined, { sleep, random: () => 0.5 })).toBe('answer')
++  expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([125, 375])
++  expect(signals).toHaveLength(3)
++  expect(signals.every(signal => !signal.aborted)).toBe(true)
++})
++
++it('ends an attempt that waits past its header deadline, repeats it, and gives up when the policy is spent', async () => {
++  const attempt = vi.fn(stalled())
++  await expect(withTransientRetry({ delaysMs: [0], headerTimeoutMs: 20 }, undefined, attempt)).rejects.toThrow('Host response timed out')
++  expect(attempt).toHaveBeenCalledTimes(2)
++})
++
++it('gives every repeat twice the time of the attempt before it, so an answer the Host computes slowly still arrives', async () => {
++  let calls = 0
++  const attempt = vi.fn((signal: AbortSignal) => {
++    calls += 1
++    // 30 ms is longer than the first leash (20 ms) and shorter than the second (40 ms).
++    return calls === 1 ? stalled()(signal) : slow(30)(signal)
++  })
++  expect(await withTransientRetry({ delaysMs: [0], headerTimeoutMs: 20 }, undefined, attempt)).toBe('slow answer')
++  expect(attempt).toHaveBeenCalledTimes(2)
++})
++
++it('leaves every attempt to the limit of fetch itself when the policy names no header timeout', async () => {
++  const attempt = vi.fn(slow(60))
++  expect(await withTransientRetry({ delaysMs: [0] }, undefined, attempt)).toBe('slow answer')
++  expect(attempt).toHaveBeenCalledTimes(1)
++})
++
++it('rethrows what is not a transport failure and never repeats after the caller cancels', async () => {
++  const misuse = new TypeError('fetch failed')
++  const attempt = vi.fn().mockRejectedValue(misuse)
++  await expect(withTransientRetry({ delaysMs: [0, 0], headerTimeoutMs: 1000 }, undefined, attempt)).rejects.toBe(misuse)
++  expect(attempt).toHaveBeenCalledTimes(1)
++  expect(isTransientHostFailure(new Error('ECONNRESET'), undefined)).toBe(false)
++  const caller = new AbortController()
++  const waiting = vi.fn(stalled())
++  const pending = withTransientRetry({ delaysMs: [0, 0], headerTimeoutMs: 1000 }, caller.signal, waiting)
++  caller.abort()
++  await expect(pending).rejects.toThrow()
++  expect(waiting).toHaveBeenCalledTimes(1)
++})
+diff --git a/apps/desktop/tests/web-document.spec.ts b/apps/desktop/tests/web-document.spec.ts
+index b882b3c769..f39718d648 100644
+--- a/apps/desktop/tests/web-document.spec.ts
++++ b/apps/desktop/tests/web-document.spec.ts
+@@ -4,6 +4,13 @@ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { forwardWebRequest, removeLegacyHostCookies, serveWebDocument } from '../src/web-document.ts'
+ 
++// Repeats follow one another without waiting; which requests repeat stays the decision of the real code.
++vi.mock('../src/transient-retry.ts', async (importOriginal) => {
++  const actual = await importOriginal<typeof import('../src/transient-retry.ts')>()
++  const quick = { delaysMs: [0, 0, 0], headerTimeoutMs: 1000 }
++  return { ...actual, LOCAL_REQUEST_RETRY: quick, REMOTE_REQUEST_RETRY: { delaysMs: [0, 0, 0] }, STARTUP_READ_RETRY: quick }
++})
++
+ const roots: string[] = []
+ afterEach(async () => {
+   vi.unstubAllGlobals()
+@@ -92,3 +99,102 @@ it('removes only legacy Host authentication cookies for the Host hostname', asyn
+   expect(cookies.get).toHaveBeenCalledExactlyOnceWith({ url: 'http://127.0.0.1:1234' })
+   expect(removed).toEqual([['http://127.0.0.1:1234', 'dsh-auth-old'], ['http://127.0.0.1:1234', 'dsh-auth-older']])
+ })
++
++const cut = new TypeError('fetch failed', { cause: new Error('other side closed') })
++const host = 'http://127.0.0.1:1234/'
++const calls = (fetch: { mock: { calls: unknown[][] } }) => fetch.mock.calls as [URL, RequestInit][]
++
++it('repeats a plugin script after its connection fails and sends a request with a body once', async () => {
++  const fetch = vi.fn().mockRejectedValueOnce(cut).mockRejectedValueOnce(cut).mockResolvedValue(new Response('recovered'))
++  vi.stubGlobal('fetch', fetch)
++  const response = await forwardWebRequest(new Request('dsh-app://app/plugins/example/client.js'), host, 'owned')
++  expect(await response.text()).toBe('recovered')
++  expect(fetch).toHaveBeenCalledTimes(3)
++  fetch.mockReset()
++  fetch.mockRejectedValueOnce(cut).mockResolvedValue(new Response('never'))
++  await expect(forwardWebRequest(new Request('dsh-app://app/api/session/prompt', { method: 'POST', body: 'once' }), host, 'owned'))
++    .rejects.toBe(cut)
++  expect(fetch).toHaveBeenCalledTimes(1)
++})
++
++it('repeats a read RPC with the body it received, read from the stream the page sends', async () => {
++  const fetch = vi.fn().mockRejectedValueOnce(cut).mockResolvedValue(new Response('content'))
++  vi.stubGlobal('fetch', fetch)
++  const body = JSON.stringify({ type: 'client-request', rpcId: 'r1', method: 'workspaceFiles/read', payload: { args: {} } })
++  // No length is declared for the body of a page request.
++  const request = new Request('dsh-app://app/api/workspaceFiles/read', { method: 'POST', body })
++  expect(request.headers.get('content-length')).toBeNull()
++  expect(await (await forwardWebRequest(request, host, 'owned')).text()).toBe('content')
++  expect(fetch).toHaveBeenCalledTimes(2)
++  for (const [target, init] of calls(fetch)) {
++    expect(target.href).toBe('http://127.0.0.1:1234/api/workspaceFiles/read')
++    expect(new Headers(init.headers).get('cookie')).toBe('owned')
++    expect(Buffer.from(init.body as Uint8Array).toString()).toBe(body)
++    expect(init).not.toHaveProperty('duplex')
++  }
++})
++
++it('sends a read RPC once, with every byte in order, when its body is too large to hold for a repeat', async () => {
++  const first = new Uint8Array(600_000).fill(1)
++  const second = new Uint8Array(600_000).fill(2)
++  const last = new Uint8Array(16).fill(3)
++  const source = new ReadableStream<Uint8Array>({
++    start(controller) { controller.enqueue(first); controller.enqueue(second); controller.enqueue(last); controller.close() },
++  })
++  const received: Uint8Array[] = []
++  const fetch = vi.fn(async (_target: URL, init?: RequestInit) => {
++    received.push(new Uint8Array(await new Response(init!.body).arrayBuffer()))
++    throw cut
++  })
++  vi.stubGlobal('fetch', fetch)
++  const streamed = { method: 'POST', body: source, duplex: 'half' as const }
++  const request = new Request('dsh-app://app/api/workspaceFiles/read', streamed)
++  await expect(forwardWebRequest(request, host, 'owned')).rejects.toBe(cut)
++  expect(fetch).toHaveBeenCalledTimes(1)
++  expect((calls(fetch)[0]![1] as { duplex?: string }).duplex).toBe('half')
++  // A byte-wise comparison: a structural one over a mebibyte takes seconds.
++  expect(Buffer.concat(received).equals(Buffer.concat([first, second, last]))).toBe(true)
++})
++
++it('repeats a read whose answer describes a failed hop and keeps every other answer', async () => {
++  const fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 408 }))
++    .mockResolvedValueOnce(new Response(null, { status: 502 })).mockResolvedValue(new Response('answer'))
++  vi.stubGlobal('fetch', fetch)
++  expect(await (await forwardWebRequest(new Request('dsh-app://app/api/present.host'), host, 'owned')).text()).toBe('answer')
++  expect(fetch).toHaveBeenCalledTimes(3)
++  fetch.mockReset()
++  fetch.mockResolvedValue(new Response(null, { status: 404 }))
++  expect((await forwardWebRequest(new Request('dsh-app://app/api/present.host'), host, 'owned')).status).toBe(404)
++  expect(fetch).toHaveBeenCalledTimes(1)
++})
++
++it('never sends again a request whose route or method may act', async () => {
++  const fetch = vi.fn().mockRejectedValue(cut)
++  vi.stubGlobal('fetch', fetch)
++  const acting: [string, RequestInit | undefined][] = [
++    ['dsh-app://app/connect?token=launch', undefined],
++    ['dsh-app://app/api/state', undefined],
++    ['dsh-app://app/api/present.open', { method: 'POST', body: 'open' }],
++    ['dsh-app://app/api/file', { method: 'PUT', body: 'write' }],
++    ['dsh-app://app/api/settings/replace', { method: 'POST', body: '{}' }],
++  ]
++  for (const [url, init] of acting) {
++    fetch.mockClear()
++    await expect(forwardWebRequest(new Request(url, init), host, 'owned')).rejects.toBe(cut)
++    expect(fetch).toHaveBeenCalledTimes(1)
++  }
++})
++
++it('stops repeating once the policy is spent and at once when the page cancels', async () => {
++  const fetch = vi.fn().mockRejectedValue(cut)
++  vi.stubGlobal('fetch', fetch)
++  await expect(forwardWebRequest(new Request('dsh-app://app/plugins/example/client.js'), host, 'owned')).rejects.toBe(cut)
++  expect(fetch).toHaveBeenCalledTimes(4)
++  fetch.mockReset()
++  fetch.mockRejectedValue(cut)
++  const page = new AbortController()
++  const pending = forwardWebRequest(new Request('dsh-app://app/plugins/example/client.js', { signal: page.signal }), host, 'owned')
++  page.abort()
++  await expect(pending).rejects.toBe(cut)
++  expect(fetch).toHaveBeenCalledTimes(1)
++})
+diff --git a/apps/desktop/tests/welcome-host.spec.ts b/apps/desktop/tests/welcome-host.spec.ts
+index 5f96a75bd8..70f57a1ac6 100644
+--- a/apps/desktop/tests/welcome-host.spec.ts
++++ b/apps/desktop/tests/welcome-host.spec.ts
+@@ -1,5 +1,7 @@
+ /** Native onboarding reuses authenticated Web RPC and never reads credential values. */
+ import { describe, expect, it, vi } from 'vitest'
++import { brandString } from '@deepseek-ai/dsh-brand'
++import type { SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
+ import { connectDesktopWelcome } from '../src/welcome-backend.ts'
+ 
+ function transport(preference?: string) {
+@@ -124,4 +126,45 @@ describe('desktop welcome Web operations', () => {
+     expect(init?.signal).toBeInstanceOf(AbortSignal)
+     expect(JSON.parse(init!.body as string)).toMatchObject({ payload: { args: { event } } })
+   })
++
++  const quick = { delaysMs: [0, 0, 0], headerTimeoutMs: 1000 }
++  const callsTo = (send: { mock: { calls: readonly (readonly unknown[])[] } }, path: string) =>
++    send.mock.calls.filter(([input]) => typeof input === 'string' && input.endsWith(`/api/${path}`)).length
++
++  it('repeats the startup reads after their connections fail and sends an operation once', async () => {
++    const host = transport()
++    const forward = host.send.getMockImplementation()!
++    const cut = new TypeError('fetch failed', { cause: new Error('other side closed') })
++    const remaining = new Map([['settings/describe', 2], ['account/getState', 1]])
++    const send = vi.fn(async (input: string, init?: RequestInit) => {
++      const { method } = JSON.parse(init!.body as string) as { method: string }
++      const left = remaining.get(method) ?? 0
++      if (left > 0) { remaining.set(method, left - 1); throw cut }
++      return forward(input, init)
++    })
++    const backend = connectDesktopWelcome(url, cookie, send, { policy: quick })
++    expect(await backend.read()).toMatchObject({ loggedIn: false })
++    // Four reads decide the first window; two of them were cut once and twice before they went through.
++    expect(send.mock.calls).toHaveLength(4 + 3)
++    send.mockReset()
++    send.mockRejectedValue(cut)
++    const failed = connectDesktopWelcome(url, cookie, send, { policy: quick })
++    await expect(failed.account.cancel(brandString<SignInAttemptId>('attempt'))).rejects.toBe(cut)
++    expect(send).toHaveBeenCalledTimes(1)
++  })
++
++  it('repeats a startup read answered by a failed hop and keeps the Host own refusals', async () => {
++    const host = transport()
++    const forward = host.send.getMockImplementation()!
++    const send = vi.fn(async (input: string, init?: RequestInit) =>
++      input.endsWith('/api/llm/listConfigurableProviders') && callsTo(send, 'llm/listConfigurableProviders') === 1
++        ? new Response(null, { status: 408 }) : forward(input, init))
++    const backend = connectDesktopWelcome(url, cookie, send, { policy: quick })
++    expect(await backend.read()).toMatchObject({ hasApiKey: false })
++    expect(send.mock.calls.filter(([input]) => input.endsWith('/api/llm/listConfigurableProviders'))).toHaveLength(2)
++    const refused = vi.fn().mockResolvedValue(new Response(null, { status: 401 }))
++    const rejected = connectDesktopWelcome(url, cookie, refused, { policy: quick })
++    await expect(rejected.read()).rejects.toThrow('Web request failed')
++    expect(refused).toHaveBeenCalledTimes(1)
++  })
+ })

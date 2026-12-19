@@ -1,0 +1,174 @@
+diff --git a/docs/config-catalog.md b/docs/config-catalog.md
+index 88f35b9409..b643bbc21a 100644
+--- a/docs/config-catalog.md
++++ b/docs/config-catalog.md
+@@ -3704,6 +3704,12 @@ export interface Config {
+   fontDirectories?: string[]
+   /** Ordered font-family preference groups; omission retains the kit defaults. */
+   fontFallbacks?: string[][]
++  /**
++   * Font families imported before a document is read. The Linux engine keeps host fonts out, and binary DOC, XLS,
++   * and PPT inputs declare no families of their own, so only these and the engine's own fonts can draw their text;
++   * an absent family imports nothing.
++   */
++  initialFontFamilies?: string[]
+   /** Maximum physical font files indexed by each converter. */
+   maxFontFiles: number
+   /** Maximum individual font-file bytes. */
+diff --git a/docs/config-catalog.zh.md b/docs/config-catalog.zh.md
+index 9eee3cd246..490bd2e32d 100644
+--- a/docs/config-catalog.zh.md
++++ b/docs/config-catalog.zh.md
+@@ -3706,6 +3706,12 @@ export interface Config {
+   fontDirectories?: string[]
+   /** Ordered font-family preference groups; omission retains the kit defaults. */
+   fontFallbacks?: string[][]
++  /**
++   * Font families imported before a document is read. The Linux engine keeps host fonts out, and binary DOC, XLS,
++   * and PPT inputs declare no families of their own, so only these and the engine's own fonts can draw their text;
++   * an absent family imports nothing.
++   */
++  initialFontFamilies?: string[]
+   /** Maximum physical font files indexed by each converter. */
+   maxFontFiles: number
+   /** Maximum individual font-file bytes. */
+diff --git a/packages/bundle/web-app/cordis.patch.yml b/packages/bundle/web-app/cordis.patch.yml
+index 6fbbf62728..b35af5ac87 100644
+--- a/packages/bundle/web-app/cordis.patch.yml
++++ b/packages/bundle/web-app/cordis.patch.yml
+@@ -346,6 +346,19 @@
+       name: '@deepseek-ai/dsh-office-kit'
+       config:
+         outputDirectory: !!js dshHomePath('office-kit', 'outputs')
++        # Binary DOC, XLS, and PPT inputs declare no fonts for the engine to import, and the Linux engine keeps
++        # host fonts out, so their Chinese text came out blank. These families are imported for every conversion;
++        # a family that is not installed imports nothing.
++        initialFontFamilies:
++          - Noto Sans CJK SC
++          - Noto Serif CJK SC
++          - WenQuanYi Micro Hei
++          - WenQuanYi Zen Hei
++          - Microsoft YaHei
++          - SimSun
++          - SimHei
++          - FangSong
++          - KaiTi
+ 
+     # Every profile uses the packaged Office skills. Desktop supplies their Python
+     # environment through the primary runtime named by DSH_PRIMARY_RUNTIME and
+diff --git a/packages/document/office-kit/README.i18n.yaml b/packages/document/office-kit/README.i18n.yaml
+index 2996f9b14e..4168cd7b1d 100644
+--- a/packages/document/office-kit/README.i18n.yaml
++++ b/packages/document/office-kit/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: d152484eb41ac6b4
+   zh: a134331a31395608
+ /deepseek-ai-dsh-office-kit/use-this-package:
+-  en: 69811b8a8dda2653
+-  zh: a5a277681dc9d300
++  en: ccdf70217bdeba58
++  zh: 0448f04b1aeec290
+ /deepseek-ai-dsh-office-kit/understand-the-implementation:
+   en: ae535a0a276f6622
+   zh: 23e1bc19e9985df8
+diff --git a/packages/document/office-kit/README.md b/packages/document/office-kit/README.md
+index 0c0ff1e64f..2b0a5da8f3 100644
+--- a/packages/document/office-kit/README.md
++++ b/packages/document/office-kit/README.md
+@@ -61,10 +61,11 @@ Browsers request PDFs through the `officeKit.render` Remote method with a Sessio
+ | `maxOutputStoreBytes` | `536870912` | Maximum bytes across retained outputs. |
+ | `maxImageResolution` | `192` | Image resolution in DPI of PDF exports; overrides the kit default of `144`. `renderImages()` uses each request's `dpi` instead. |
+ | `fontFallbacks` | Kit defaults | Ordered font-family preference groups; each group requires at least two names containing non-whitespace characters. |
++| `initialFontFamilies` | None | Font families imported before a document is read; each name contains a non-whitespace character, and an absent family imports nothing. Binary DOC, XLS, and PPT inputs declare no families, and the Linux engine keeps host fonts out, so only these and the engine's own fonts can draw their text. |
+ | `renderers` | `{ office: [libreoffice], pdf: [poppler, libreoffice] }` | Renderer order per input type for requests without `renderer`; each list is nonempty and duplicate-free, and `office` excludes `poppler`. Load rejects other values. |
+ | `poppler` | `{ pdftoppm: pdftoppm, pdfinfo: pdfinfo }` | Poppler executables, each a name looked up on the subprocess provider's `PATH` or an absolute path in its execution world. |
+ 
+-The [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-office-kit) owns the full font, archive, and image settings. `fontDirectories` accepts absolute directories; omission uses the kit platform defaults. Explicit `fontFallbacks` replaces the kit's default groups. Installed requested fonts retain precedence, and other system fonts remain eligible for uncovered glyphs. Native engines can select installed metric-compatible fonts before these preferences.
++The [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-office-kit) owns the full font, archive, and image settings. `fontDirectories` accepts absolute directories; omission uses the kit platform defaults. Explicit `fontFallbacks` replaces the kit's default groups. Installed requested fonts retain precedence, and other system fonts remain eligible for uncovered glyphs. Native engines can select installed metric-compatible fonts before these preferences. `initialFontFamilies` reaches the converter unchanged; the application bundle lists the CJK families its documents need.
+ 
+ All four methods share one admission queue, so tool operations and previews compete for the same converters, reservations, and cache. The provider retains successful outputs by converter generation, input extension, the operation and its parameters, and SHA-256 of the exact source bytes. A bounded source-version index avoids rereading known content after an authorized stat; content identity also shares conversion across different source paths. Least-recently-used outputs leave at either retention limit, together with their aliases. Failures and oversized cache entries are not retained. Every result has independent byte and font buffers. Ready alias hits consume no reader slot; active source locators are released when their last reader leaves. Reopening a source after its final reader cancels rereads its bytes before sharing by digest, even if another source kept the conversion alive or its PDF is ready.
+ 
+diff --git a/packages/document/office-kit/README.zh.md b/packages/document/office-kit/README.zh.md
+index ecf0d284dc..46c7acbfb6 100644
+--- a/packages/document/office-kit/README.zh.md
++++ b/packages/document/office-kit/README.zh.md
+@@ -61,10 +61,11 @@ Kit 缺失时提供方照常注册，例如未下载 Office sidecar 就启动的
+ | `maxOutputStoreBytes` | `536870912` | 保留输出的最大总字节数。 |
+ | `maxImageResolution` | `192` | PDF 导出中图像的 DPI；覆盖 kit 的默认值 `144`。`renderImages()` 改用每个请求的 `dpi`。 |
+ | `fontFallbacks` | kit 默认值 | 有序字体族优先组；每组至少包含两个含非空白字符的名称。 |
++| `initialFontFamilies` | 无 | 读取文档前导入的字体族；每个名称须含非空白字符，未安装的字体族不导入任何内容。二进制 DOC、XLS、PPT 输入不声明任何字体族，而 Linux 引擎不使用宿主字体，因此它们的文字只能由这些字体族和引擎自带字体绘制。 |
+ | `renderers` | `{ office: [libreoffice], pdf: [poppler, libreoffice] }` | 未指定 `renderer` 的请求按输入类型尝试的后端顺序；每个列表非空、不重复，`office` 不含 `poppler`。其他值在加载时被拒绝。 |
+ | `poppler` | `{ pdftoppm: pdftoppm, pdfinfo: pdfinfo }` | Poppler 可执行文件，可以是在 subprocess 提供方的 `PATH` 上查找的名称，也可以是其执行环境中的绝对路径。 |
+ 
+-[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-office-kit)定义全部字体、归档和图像设置。`fontDirectories` 接受绝对目录；省略时使用 kit 的平台默认值。显式 `fontFallbacks` 替换 kit 的默认分组。已安装的请求字体仍优先使用，缺失字形仍可由其他系统字体提供。原生引擎可能在应用这些优先规则前选中已安装的度量兼容字体。
++[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-office-kit)定义全部字体、归档和图像设置。`fontDirectories` 接受绝对目录；省略时使用 kit 的平台默认值。显式 `fontFallbacks` 替换 kit 的默认分组。已安装的请求字体仍优先使用，缺失字形仍可由其他系统字体提供。原生引擎可能在应用这些优先规则前选中已安装的度量兼容字体。`initialFontFamilies` 原样传给转换器；应用 bundle 在其中列出其文档需要的中日韩字体族。
+ 
+ 四个方法共用一个准入队列，因此工具操作与预览竞争同一组转换器、预留容量和缓存。提供方按转换 generation、输入扩展名、操作及其参数和精确源字节的 SHA-256 保留成功输出。有界的源版本索引在授权 stat 后避免重读已知内容；内容标识也会在不同源路径之间共享转换。达到任一保留上限时，最近最少使用的输出及其别名一同移除。不保留失败或超过缓存上限的结果。每个结果具有独立的字节与字体缓冲区。已就绪别名命中不占用读取方名额；同一源的最后一个读取方离开时，立即释放其在途定位信息。源的最后一个读取方取消后，再次打开该源会重新读取字节，再按内容摘要共享转换，即使其他源仍保持该转换运行或其 PDF 已就绪。
+ 
+diff --git a/packages/document/office-kit/src/index.ts b/packages/document/office-kit/src/index.ts
+index 8842cc6a14..ff14796098 100644
+--- a/packages/document/office-kit/src/index.ts
++++ b/packages/document/office-kit/src/index.ts
+@@ -90,6 +90,12 @@ export interface Config {
+   fontDirectories?: string[]
+   /** Ordered font-family preference groups; omission retains the kit defaults. */
+   fontFallbacks?: string[][]
++  /**
++   * Font families imported before a document is read. The Linux engine keeps host fonts out, and binary DOC, XLS,
++   * and PPT inputs declare no families of their own, so only these and the engine's own fonts can draw their text;
++   * an absent family imports nothing.
++   */
++  initialFontFamilies?: string[]
+   /** Maximum physical font files indexed by each converter. */
+   maxFontFiles: number
+   /** Maximum individual font-file bytes. */
+@@ -138,6 +144,7 @@ export const Config: z<Partial<Config>, Config> = z.object({
+   maxUncompressedBytes: z.natural().min(1).max(Number.MAX_SAFE_INTEGER).default(250 * 1024 * 1024),
+   fontDirectories: z.array(z.string().min(1)).extra('default', undefined),
+   fontFallbacks: z.array(z.array(z.string().pattern(/\S/)).min(2)).extra('default', undefined),
++  initialFontFamilies: z.array(z.string().pattern(/\S/)).extra('default', undefined),
+   maxFontFiles: z.natural().min(1).max(Number.MAX_SAFE_INTEGER).default(20_000),
+   maxFontFileBytes: z.natural().min(1).max(Number.MAX_SAFE_INTEGER).default(256 * 1024 * 1024),
+   maxLoadedFontBytes: z.natural().min(1).max(Number.MAX_SAFE_INTEGER).default(512 * 1024 * 1024),
+@@ -200,12 +207,13 @@ export class OfficeKit extends TypertRemoteService {
+       if (new Set(renderers).size !== renderers.length) throw new Error(`renderers.${type} must not repeat a renderer.`)
+     }
+     if (config.renderers.office.includes('poppler')) throw new Error('renderers.office must not include poppler, which renders only pdf.')
+-    const { fontDirectories, fontFallbacks, timeoutMs, maxInputBytes, maxOutputBytes, maxImageResolution,
++    const { fontDirectories, fontFallbacks, initialFontFamilies, timeoutMs, maxInputBytes, maxOutputBytes, maxImageResolution,
+       maxArchiveEntries, maxUncompressedBytes, maxFontFiles, maxFontFileBytes, maxLoadedFontBytes } = config
+     this.options = { timeoutMs, maxInputBytes, maxOutputBytes, maxImageResolution,
+       maxArchiveEntries, maxUncompressedBytes, maxFontFiles, maxFontFileBytes, maxLoadedFontBytes,
+       ...(fontDirectories === undefined ? {} : { fontDirectories }),
+       ...(fontFallbacks === undefined ? {} : { fontFallbacks }),
++      ...(initialFontFamilies === undefined ? {} : { initialFontFamilies }),
+     }
+     this.queue = new ConversionQueue(config, this.generation, (bytes, request, signal) => this.runOperation(bytes, request, signal))
+     this.outputDirectory = config.outputDirectory
+diff --git a/packages/document/office-kit/tests/provider.spec.ts b/packages/document/office-kit/tests/provider.spec.ts
+index d90013270d..f2e385792d 100644
+--- a/packages/document/office-kit/tests/provider.spec.ts
++++ b/packages/document/office-kit/tests/provider.spec.ts
+@@ -143,9 +143,14 @@ it('preserves the kit font defaults when font configuration is omitted', async (
+   await provider.convert(request)
+   expect(kit.create.mock.calls[0]![0]).not.toHaveProperty('fontDirectories')
+   expect(kit.create.mock.calls[0]![0]).not.toHaveProperty('fontFallbacks')
++  expect(kit.create.mock.calls[0]![0]).not.toHaveProperty('initialFontFamilies')
+   expect(Config({ fontDirectories: [] }).fontDirectories).toEqual([])
+   expect(Config({ fontFallbacks: [] }).fontFallbacks).toEqual([])
++  expect(Config({ initialFontFamilies: [] }).initialFontFamilies).toEqual([])
+   expect(() => Config({ fontDirectories: [''] })).toThrow()
++  for (const initialFontFamilies of [[''], ['Noto Sans CJK SC', ' \t\n ']]) {
++    expect(() => Config({ initialFontFamilies })).toThrow()
++  }
+ })
+ 
+ it.each([
+@@ -162,6 +167,7 @@ it('passes configured limits to the kit, reuses the converter, and removes all s
+   const config = Config({ maxConcurrentConversions: 1, maxInputBytes: 4, maxOutputBytes: pdf.length,
+     maxImageResolution: 144, maxArchiveEntries: 32, maxUncompressedBytes: 4096,
+     timeoutMs: 321, fontDirectories: [], fontFallbacks: [['sans-serif', 'Arial'], ['serif', 'Times New Roman']],
++    initialFontFamilies: ['Noto Sans CJK SC', 'Noto Serif CJK SC'],
+     maxFontFiles: 12, maxFontFileBytes: 4096, maxLoadedFontBytes: 8192 })
+   const provider = await mount(config)
+   let scratch = ''

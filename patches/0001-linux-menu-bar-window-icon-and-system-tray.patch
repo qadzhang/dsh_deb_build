@@ -1,0 +1,730 @@
+diff --git a/apps/desktop/README.i18n.yaml b/apps/desktop/README.i18n.yaml
+index 794de1a156..1aed0e1ce6 100644
+--- a/apps/desktop/README.i18n.yaml
++++ b/apps/desktop/README.i18n.yaml
+@@ -21,11 +21,11 @@
+   en: 988bf8bb84cf7c9a
+   zh: 28cefc949c7f52ce
+ /deepseek-harness-desktop/closing-the-window-and-quitting:
+-  en: bb35a022c37955c9
+-  zh: ab2ef22d398d83a0
++  en: c98e9f2d383e34f2
++  zh: c63d69da37abcf7a
+ /deepseek-harness-desktop/key-technical-decisions:
+-  en: c4352414bfb711ae
+-  zh: 7ecdc0cf2a308505
++  en: 11c81f8f3bb0d4cc
++  zh: bd4c0f5da85a84ac
+ /deepseek-harness-desktop/key-technical-decisions/bundled-workspace-dependencies:
+   en: 8d3bd80438842e9b
+   zh: f3449ac8742aec5a
+@@ -33,8 +33,8 @@
+   en: 372297005b57a08b
+   zh: 074a635ac17e4362
+ /deepseek-harness-desktop/installation-ownership:
+-  en: b9eff63ca25bb96d
+-  zh: 50feb6af9cb8c54d
++  en: 4d468bec3a0d1991
++  zh: 549e3f5a72c0a754
+ /deepseek-harness-desktop/installation-ownership/runtime-and-plugin-activation:
+   en: dbf798f33f42d263
+   zh: 97d728554b256f5c
+diff --git a/apps/desktop/README.md b/apps/desktop/README.md
+index 640d249191..e9c24ed7a4 100644
+--- a/apps/desktop/README.md
++++ b/apps/desktop/README.md
+@@ -73,11 +73,11 @@ Command registration is optional after installing Desktop. Windows manual uninst
+ 
+ ## Closing the window and quitting
+ 
+-Closing the main window (macOS close button and ⌘W; Windows ×, Alt+F4, and the taskbar Close window command) hides it; Windows asks for acknowledgement before the first hide. The page and the Host keep running, tasks continue, and the next show presents the same document with its session, drafts, and scroll position; a fullscreen macOS window leaves fullscreen before hiding. The window returns through the Dock icon, a second launch, or `dsh://open` on macOS, and through the tray on Windows. Minimize is unchanged. Closing the welcome window before the workspace opens quits on Windows and, on macOS, keeps the application in the Dock without a window.
++Closing the main window (macOS close button and ⌘W; Windows ×, Alt+F4, and the taskbar Close window command) hides it; Windows asks for acknowledgement before the first hide. The page and the Host keep running, tasks continue, and the next show presents the same document with its session, drafts, and scroll position; a fullscreen macOS window leaves fullscreen before hiding. The window returns through the Dock icon, a second launch, or `dsh://open` on macOS, and through the tray on Windows and Linux. Minimize is unchanged. Closing the welcome window before the workspace opens quits on Windows and, on macOS, keeps the application in the Dock without a window.
+ 
+-Windows keeps a tray icon for the whole run. Its tooltip is the product name, a single click shows and focuses the window, and the context menu offers Open DeepSeek Harness and Quit DeepSeek Harness in the shell locale. Before the first hide, the shared update-dialog overlay explains that running tasks continue and the window can be reopened from the system tray. Confirm hides the window and writes `background-close-confirmed` under Electron userData; Escape, dismissal, or dialog failure keeps the window visible and does not record acknowledgement. Repeated close requests focus the existing shell dialog. In-place updates retain the marker and uninstall removes it. The old `background-notice-shown` marker does not suppress this confirmation. Closing the window sends no system notification. The tray bitmaps are `resources/tray-windows.ico`, rendered from `resources/icon-windows.svg` at 16, 20, 24, 32, 40, 48, and 64 pixels by `pnpm run render:tray-icon`, and packaged as `resources/tray.ico`. macOS ships no menu bar icon.
++Windows and Linux keep a tray icon for the whole run. Its tooltip is the product name, a single click shows and focuses the window, and the context menu offers Open DeepSeek Harness and Quit DeepSeek Harness in the shell locale. Linux hides its menu bar, so the tray lists the application menu's other commands — About, Settings, Check for Updates, and Developer tools — between those two, with the enabled state that menu has. On Windows, before the first hide, the shared update-dialog overlay explains that running tasks continue and the window can be reopened from the system tray. Confirm hides the window and writes `background-close-confirmed` under Electron userData; Escape, dismissal, or dialog failure keeps the window visible and does not record acknowledgement. Repeated close requests focus the existing shell dialog. In-place updates retain the marker and uninstall removes it. The old `background-notice-shown` marker does not suppress this confirmation. Closing the window sends no system notification. The tray bitmaps are `resources/tray-windows.ico`, rendered from `resources/icon-windows.svg` at 16, 20, 24, 32, 40, 48, and 64 pixels by `pnpm run render:tray-icon`, and packaged as `resources/tray.ico`. Electron reads no ICO on Linux, so the same rendering writes its 64-pixel bitmap as `resources/tray-linux.png`, packaged as `resources/tray.png`. macOS ships no menu bar icon.
+ 
+-Every ordinary quit entry — ⌘Q, the application menu, the Dock menu, the Windows tray and caption Application menu, and the quit caused by closing the welcome window — asks the Host what it would interrupt. The Host answers over the private IPC channel with two facts: active tasks under the same rule as the update restart check (running agents including subagents and approval waits, queued messages, running or stopping jobs), and armed scheduled reminders reported by the `schedule` family of `workspace/session-activity` for the sessions loaded during this run. Neither fact, the quit proceeds silently. Otherwise a native message box without an owner window — hidden windows stay hidden — shows **Quit DeepSeek Harness?** with one of three localized explanations: running tasks will be interrupted, scheduled tasks will not run while the application is closed, or both. Quit is the default button and Cancel answers Esc; macOS places Cancel left of Quit, Windows places Quit left of Cancel, and the Windows task dialog shows the application icon and stays light regardless of the application theme. A Host that has not reached ready or has failed cannot run tasks, so the quit proceeds without asking. An inspection failure or a Host that misses the two-second deadline is treated as running tasks. While the box is open, another quit request joins it instead of stacking a second one (macOS also raises it; Electron exposes no handle to the Windows task dialog), the explanation does not change when work starts or ends, Quit stops the application without re-inspecting, and Cancel changes nothing. Cancelling a quit that closing the welcome window started shows the welcome window again.
++Every ordinary quit entry — ⌘Q, the application menu, the Dock menu, the Windows and Linux tray, the Windows caption Application menu, and the quit caused by closing the welcome window — asks the Host what it would interrupt. The Host answers over the private IPC channel with two facts: active tasks under the same rule as the update restart check (running agents including subagents and approval waits, queued messages, running or stopping jobs), and armed scheduled reminders reported by the `schedule` family of `workspace/session-activity` for the sessions loaded during this run. Neither fact, the quit proceeds silently. Otherwise a native message box without an owner window — hidden windows stay hidden — shows **Quit DeepSeek Harness?** with one of three localized explanations: running tasks will be interrupted, scheduled tasks will not run while the application is closed, or both. Quit is the default button and Cancel answers Esc; macOS places Cancel left of Quit, Windows places Quit left of Cancel, and the Windows task dialog shows the application icon and stays light regardless of the application theme. A Host that has not reached ready or has failed cannot run tasks, so the quit proceeds without asking. An inspection failure or a Host that misses the two-second deadline is treated as running tasks. While the box is open, another quit request joins it instead of stacking a second one (macOS also raises it; Electron exposes no handle to the Windows task dialog), the explanation does not change when work starts or ends, Quit stops the application without re-inspecting, and Cancel changes nothing. Cancelling a quit that closing the welcome window started shows the welcome window again.
+ 
+ The mandatory update confirmation includes the installation wait notice on Windows; macOS uses the shorter restart explanation.
+ 
+@@ -89,7 +89,7 @@ The tray renderer enlarges the whale by 20% around the tile center while preserv
+ 
+ ## Key technical decisions
+ 
+-The original artwork lives in `resources/icon.png` and `resources/icon.svg`; platform adaptations retain the whale and gradients in `resources/icon-windows.*` and `resources/icon-macos.*`. Export each platform SVG as a transparent 1024×1024 PNG. Electron-builder generates the multi-size ICO for the Windows application, installer, and uninstaller ([Windows icon requirements](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction)). The installation pages use matching artwork in both themes; the uninstaller's welcome and finish pages share `installer/assets/uninstaller-sidebar.png`, converted to a 164×314 BMP during preparation.
++The original artwork lives in `resources/icon.png` and `resources/icon.svg`; platform adaptations retain the whale and gradients in `resources/icon-windows.*` and `resources/icon-macos.*`. Export each platform SVG as a transparent 1024×1024 PNG. Electron-builder generates the multi-size ICO for the Windows application, installer, and uninstaller ([Windows icon requirements](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction)). The installation pages use matching artwork in both themes; the uninstaller's welcome and finish pages share `installer/assets/uninstaller-sidebar.png`, converted to a 164×314 BMP during preparation. Linux windows pass the packaged PNG as their window icon, and `desktopName` in `package.json` supplies the `WM_CLASS` that `syncDesktopName` writes as `StartupWMClass`.
+ 
+ Shortcut overrides are stored in `app.getPath('userData')/keybindings.json`, separately from `DSH_HOME`. The main process validates and serializes changes before publishing accepted bindings. Failed reads retain the last accepted bindings and block edits, including Restore All; unreadable and future-version files remain unchanged. Development can isolate these preferences with `DSH_DESKTOP_USER_DATA_DIR`; the launcher prints its resolved path. See the [shortcut service](../../packages/client/shortcuts/README.md) for format and conflict semantics.
+ 
+@@ -167,7 +167,7 @@ Windows and macOS relay native fullscreen transitions and the state after each p
+ 
+ Windows uses a 40-DIP caption with native window controls and colors synchronized from the application palette. Localized Application and Edit entries beside the sidebar toggle open native popup menus. They mount only after the application frame publishes its shell overlay seat, and remain absent during startup loading. Application provides About, Settings, Check for Updates, Manage dsh Command, Developer tools, and Exit; Edit provides undo, redo, cut, copy, paste, delete, and select all by sending the corresponding keys to the focused editor, independently of custom shortcut bindings. Plugin management uses the main application's Plugins page. No separate native menu row appears on Alt. Other platforms retain their native menus. Editable fields retain keyboard commands and a context menu without shortcut labels; Chromium supplies command availability, and selected read-only text offers Copy.
+ 
+-On macOS the custom menu retains Electron's standard Window menu and application hide commands, including Minimize (⌘M) and Hide (⌘H). Its Edit menu copies Electron's, binds Paste and Match Style to ⇧⌘V, and keeps Electron's ⌥⇧⌘V as a hidden alias; the Substitutions and Speech titles come from the desktop locale, while the other items keep Electron's English labels. Linux keeps the application and Edit menus.
++On macOS the custom menu retains Electron's standard Window menu and application hide commands, including Minimize (⌘M) and Hide (⌘H). Its Edit menu copies Electron's, binds Paste and Match Style to ⇧⌘V, and keeps Electron's ⌥⇧⌘V as a hidden alias; the Substitutions and Speech titles come from the desktop locale, while the other items keep Electron's English labels. Linux hides the menu bar, keeps the application and Edit menu rows for their accelerators, and lists the application commands in the tray.
+ 
+ ### Runtime and plugin activation
+ 
+diff --git a/apps/desktop/README.zh.md b/apps/desktop/README.zh.md
+index cd084c84a9..c7f20026eb 100644
+--- a/apps/desktop/README.zh.md
++++ b/apps/desktop/README.zh.md
+@@ -73,11 +73,11 @@ macOS 安装会创建 `/usr/local/bin/dsh`；目录权限需要时，系统会
+ 
+ ## 关闭窗口与退出
+ 
+-关闭主窗口（macOS 的关闭按钮和 ⌘W；Windows 的 ×、Alt+F4 和任务栏"关闭窗口"）会隐藏窗口；Windows 首次隐藏前需要确认。页面和 Host 继续运行，任务不受影响，下次显示时仍是原来的文档，会话、草稿和滚动位置都保留；macOS 全屏窗口先退出全屏再隐藏。macOS 通过 Dock 图标、再次启动或 `dsh://open` 找回窗口，Windows 通过托盘找回。最小化行为不变。进入工作区前关闭欢迎窗口，Windows 上走退出流程，macOS 上应用留在 Dock 中且没有窗口。
++关闭主窗口（macOS 的关闭按钮和 ⌘W；Windows 的 ×、Alt+F4 和任务栏"关闭窗口"）会隐藏窗口；Windows 首次隐藏前需要确认。页面和 Host 继续运行，任务不受影响，下次显示时仍是原来的文档，会话、草稿和滚动位置都保留；macOS 全屏窗口先退出全屏再隐藏。macOS 通过 Dock 图标、再次启动或 `dsh://open` 找回窗口，Windows 和 Linux 通过托盘找回。最小化行为不变。进入工作区前关闭欢迎窗口，Windows 上走退出流程，macOS 上应用留在 Dock 中且没有窗口。
+ 
+-Windows 在整个运行期间常驻托盘图标。悬停提示为产品名，单击显示并聚焦窗口，右键菜单提供壳语言下的"打开 DeepSeek Harness"和"退出 DeepSeek Harness"。首次隐藏前复用更新弹窗，显示“正在运行的任务不会中断，可在系统托盘中重新打开窗口”和“确认”按钮。确认后隐藏窗口，并在 Electron userData 下写入 `background-close-confirmed`；Esc、关闭弹窗或加载失败均保持主窗口可见，不记录确认。重复关闭请求会聚焦已有壳弹窗。覆盖更新保留标记，卸载删除标记。旧的 `background-notice-shown` 标记不会跳过此确认。关闭窗口不发送系统通知。托盘位图是 `resources/tray-windows.ico`，由 `pnpm run render:tray-icon` 从 `resources/icon-windows.svg` 按 16、20、24、32、40、48、64 像素分别渲染，打包为 `resources/tray.ico`。macOS 不提供菜单栏图标。
++Windows 和 Linux 在整个运行期间常驻托盘图标。悬停提示为产品名，单击显示并聚焦窗口，右键菜单提供壳语言下的"打开 DeepSeek Harness"和"退出 DeepSeek Harness"。Linux 隐藏了菜单栏，因此托盘把应用菜单的其余命令——关于、设置、检查更新和开发者工具——列在这两项之间，启用状态与应用菜单一致。Windows 首次隐藏前复用更新弹窗，显示“正在运行的任务不会中断，可在系统托盘中重新打开窗口”和“确认”按钮。确认后隐藏窗口，并在 Electron userData 下写入 `background-close-confirmed`；Esc、关闭弹窗或加载失败均保持主窗口可见，不记录确认。重复关闭请求会聚焦已有壳弹窗。覆盖更新保留标记，卸载删除标记。旧的 `background-notice-shown` 标记不会跳过此确认。关闭窗口不发送系统通知。托盘位图是 `resources/tray-windows.ico`，由 `pnpm run render:tray-icon` 从 `resources/icon-windows.svg` 按 16、20、24、32、40、48、64 像素分别渲染，打包为 `resources/tray.ico`。Electron 在 Linux 上不读取 ICO，因此同一次渲染把 64 像素位图写入 `resources/tray-linux.png`，打包为 `resources/tray.png`。macOS 不提供菜单栏图标。
+ 
+-所有普通退出入口——⌘Q、应用菜单、Dock 菜单、Windows 托盘和标题栏"应用程序"菜单，以及关闭欢迎窗口引起的退出——都先向 Host 查询退出会中断什么。Host 通过私有 IPC 通道回答两项事实：与更新重启检查同一口径的运行中任务（运行中的 agent，包括子代理和等待审批的回合、排队消息、运行中或停止中的后台任务），以及本次运行中已加载会话里由 `workspace/session-activity` 的 `schedule` family 报告的已挂定时器的提醒。两项都没有时直接退出，不弹框。否则弹出一个没有父窗口的原生消息框——隐藏的窗口保持隐藏——标题为**退出 DeepSeek Harness？**，正文为三种本地化说明之一：正在运行的任务将会中断、应用关闭期间定时任务不会运行，或两者兼有。"退出"是默认按钮，Esc 等同"取消"；macOS 上"取消"在"退出"左侧，Windows 上"退出"在"取消"左侧，Windows 任务对话框显示应用图标且不跟随应用主题、始终为浅色。Host 尚未就绪或已失败时不可能有任务在跑，直接退出。查询失败或 Host 超过两秒截止时间未答复，按运行中任务处理。弹框打开期间，再次请求退出只会并入同一弹框而不叠加新弹框（macOS 上还会把它提到前面；Electron 不暴露 Windows 任务对话框的句柄）；任务开始或结束不会改变文案；点"退出"不再重新查询即停止应用；点"取消"不发生任何变化。取消由关闭欢迎窗口引起的退出时，欢迎窗口会重新显示。
++所有普通退出入口——⌘Q、应用菜单、Dock 菜单、Windows 和 Linux 托盘、Windows 标题栏"应用程序"菜单，以及关闭欢迎窗口引起的退出——都先向 Host 查询退出会中断什么。Host 通过私有 IPC 通道回答两项事实：与更新重启检查同一口径的运行中任务（运行中的 agent，包括子代理和等待审批的回合、排队消息、运行中或停止中的后台任务），以及本次运行中已加载会话里由 `workspace/session-activity` 的 `schedule` family 报告的已挂定时器的提醒。两项都没有时直接退出，不弹框。否则弹出一个没有父窗口的原生消息框——隐藏的窗口保持隐藏——标题为**退出 DeepSeek Harness？**，正文为三种本地化说明之一：正在运行的任务将会中断、应用关闭期间定时任务不会运行，或两者兼有。"退出"是默认按钮，Esc 等同"取消"；macOS 上"取消"在"退出"左侧，Windows 上"退出"在"取消"左侧，Windows 任务对话框显示应用图标且不跟随应用主题、始终为浅色。Host 尚未就绪或已失败时不可能有任务在跑，直接退出。查询失败或 Host 超过两秒截止时间未答复，按运行中任务处理。弹框打开期间，再次请求退出只会并入同一弹框而不叠加新弹框（macOS 上还会把它提到前面；Electron 不暴露 Windows 任务对话框的句柄）；任务开始或结束不会改变文案；点"退出"不再重新查询即停止应用；点"取消"不发生任何变化。取消由关闭欢迎窗口引起的退出时，欢迎窗口会重新显示。
+ 
+ 强制更新的安装确认在 Windows 上额外显示等待提示，macOS 只显示简短的重启说明。
+ 
+@@ -89,7 +89,7 @@ Windows 在整个运行期间常驻托盘图标。悬停提示为产品名，单
+ 
+ ## 关键技术决策
+ 
+-设计师原稿位于 `resources/icon.png` 和 `resources/icon.svg`；平台适配保留鲸鱼与渐变，分别位于 `resources/icon-windows.*` 和 `resources/icon-macos.*`。将各平台 SVG 导出为透明的 1024×1024 PNG。electron-builder 为 Windows 应用、安装程序和卸载程序生成多尺寸 ICO（[Windows 图标要求](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction)）。安装页面在两种主题下使用匹配的图案；卸载程序的欢迎和完成页共用 `installer/assets/uninstaller-sidebar.png`，准备阶段将其转换为 164×314 BMP。
++设计师原稿位于 `resources/icon.png` 和 `resources/icon.svg`；平台适配保留鲸鱼与渐变，分别位于 `resources/icon-windows.*` 和 `resources/icon-macos.*`。将各平台 SVG 导出为透明的 1024×1024 PNG。electron-builder 为 Windows 应用、安装程序和卸载程序生成多尺寸 ICO（[Windows 图标要求](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction)）。安装页面在两种主题下使用匹配的图案；卸载程序的欢迎和完成页共用 `installer/assets/uninstaller-sidebar.png`，准备阶段将其转换为 164×314 BMP。Linux 窗口把打包后的 PNG 作为窗口图标，`package.json` 的 `desktopName` 提供 `WM_CLASS`，并由 `syncDesktopName` 写成 `StartupWMClass`。
+ 
+ 快捷键覆盖保存在 `app.getPath('userData')/keybindings.json`，与 `DSH_HOME` 分离。主进程校验并串行保存修改后才发布已接受键位。读取失败保留上次接受的键位并阻止编辑，包括全部恢复；不可读和未来版本的文件保持不变。开发时可通过 `DSH_DESKTOP_USER_DATA_DIR` 隔离这些偏好，启动器会输出解析后的路径。格式和冲突语义见[快捷键服务](../../packages/client/shortcuts/README.zh.md)。
+ 
+@@ -167,7 +167,7 @@ Windows 和 macOS 会在原生全屏切换及每次页面加载后向渲染器
+ 
+ Windows 使用 40 DIP 顶栏，保留原生窗口按钮，颜色随应用调色板同步。侧栏开关旁的本地化“应用”和“编辑”入口打开原生弹出菜单。仅当应用框架发布 shell overlay 席位后才挂载菜单，启动加载期间不显示。“应用”提供关于、设置、检查更新、管理 dsh 命令、开发者工具和退出；“编辑”向当前编辑器发送对应按键，提供撤销、重做、剪切、复制、粘贴、删除和全选，不受自定义快捷键绑定影响。插件管理使用主应用的“插件”页面。按 Alt 不会出现额外的原生菜单行。其他平台保留原生菜单。可编辑区域保留快捷键和不带快捷键标注的右键菜单；命令可用状态由 Chromium 提供，选中的只读文本提供“复制”命令。
+ 
+-macOS 上自定义菜单保留 Electron 的标准 Window 菜单及应用隐藏命令，包括 Minimize（⌘M）和 Hide（⌘H）。其 Edit 菜单复制 Electron 的默认菜单，把 Paste and Match Style 绑定到 ⇧⌘V，并保留 Electron 默认的 ⌥⇧⌘V 作为隐藏别名；Substitutions 和 Speech 标题取自桌面端语言包，其余条目保留 Electron 的英文标签。Linux 保留应用菜单和 Edit 菜单。
++macOS 上自定义菜单保留 Electron 的标准 Window 菜单及应用隐藏命令，包括 Minimize（⌘M）和 Hide（⌘H）。其 Edit 菜单复制 Electron 的默认菜单，把 Paste and Match Style 绑定到 ⇧⌘V，并保留 Electron 默认的 ⌥⇧⌘V 作为隐藏别名；Substitutions 和 Speech 标题取自桌面端语言包，其余条目保留 Electron 的英文标签。Linux 隐藏菜单栏，保留应用菜单和 Edit 菜单的条目以提供快捷键，并在托盘中列出应用菜单的命令。
+ 
+ ### 运行时与插件激活
+ 
+diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-builder.config.d.mts
+index e90fafe2e0..d960eb5fdd 100644
+--- a/apps/desktop/electron-builder.config.d.mts
++++ b/apps/desktop/electron-builder.config.d.mts
+@@ -12,7 +12,7 @@ export interface DesktopElectronBuilderConfig {
+   readonly files: readonly [...string[], { readonly from: string, readonly to: 'dsh', readonly filter: readonly ['**/*'] }, { readonly from: string, readonly to: 'dsh/node_modules', readonly filter: readonly ['**/*'] }]
+   readonly extraMetadata: { readonly dshDesktopAppId: string }
+   readonly asarUnpack: readonly string[]
+-  readonly extraResources: readonly { readonly from: string, readonly to: 'runtime' | 'icon.png' | 'tray.ico' }[]
++  readonly extraResources: readonly { readonly from: string, readonly to: 'runtime' | 'icon.png' | 'tray.ico' | 'tray.png' }[]
+   readonly mac: {
+     readonly extendInfo: {
+       readonly CFBundleLocalizations: readonly string[]
+diff --git a/apps/desktop/package.json b/apps/desktop/package.json
+index c8d9827b78..1b40749713 100644
+--- a/apps/desktop/package.json
++++ b/apps/desktop/package.json
+@@ -9,6 +9,7 @@
+   },
+   "type": "module",
+   "main": "lib/main.js",
++  "desktopName": "deepseek-harness.desktop",
+   "scripts": {
+     "test:installer": "node scripts/test-windows-installer.mjs",
+     "build": "tsc-compat -b && pnpm run bundle",
+diff --git a/apps/desktop/resources/tray-linux.png b/apps/desktop/resources/tray-linux.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6a918c04f40c54ad87a6d2d2d251d9fc37581cdc
+GIT binary patch
+literal 4959
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+index 8061e5493e..812103e9a7 100644
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -172,8 +172,9 @@ export function createElectronBuilderConfig(
+     extraResources: [
+       { from: buildPaths.runtime, to: 'runtime' },
+       { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
+-      // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
++      // Tray artwork: Windows takes the bitmap set, Linux the single bitmap; macOS keeps the Dock and ships no tray icon.
+       ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
++      ...(resolvedPlatform === 'linux' ? [{ from: fileURLToPath(new URL('../resources/tray-linux.png', import.meta.url)), to: 'tray.png' }] : []),
+     ],
+     mac: {
+       icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
+@@ -269,6 +270,8 @@ export function createElectronBuilderConfig(
+     linux: {
+       executableName: 'deepseek-harness',
+       executableArgs: [],
++      // StartupWMClass follows package.json `desktopName`, which Electron also uses as WM_CLASS.
++      syncDesktopName: true,
+       icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
+       category: 'Development',
+       target: ['AppImage'],
+diff --git a/apps/desktop/scripts/render-tray-icon.ts b/apps/desktop/scripts/render-tray-icon.ts
+index 01bacdea5e..e2505d7043 100644
+--- a/apps/desktop/scripts/render-tray-icon.ts
++++ b/apps/desktop/scripts/render-tray-icon.ts
+@@ -1,11 +1,13 @@
+ /**
+- * Render the Windows tray icon with an enlarged whale from `resources/icon-windows.svg`.
++ * Render the tray icon with an enlarged whale from `resources/icon-windows.svg`.
+  *
+- * The tray shows the icon at 16 logical pixels, so Windows picks one of the
+- * bundled bitmaps by display scale. Each size is rasterized from the vector
+- * source separately instead of downscaling one large bitmap, which keeps edges
+- * crisp at every scale. The committed `resources/tray-windows.ico` is the output;
+- * rerun `pnpm run render:tray-icon` in `apps/desktop` after changing the vector source.
++ * Windows shows the icon at 16 logical pixels, so `resources/tray-windows.ico`
++ * bundles one bitmap per display scale and Windows picks the matching one. Each
++ * size is rasterized from the vector source separately instead of downscaling
++ * one large bitmap, which keeps edges crisp at every scale. Linux trays take a
++ * single bitmap that the desktop scales, so `resources/tray-linux.png` is the
++ * largest size. Rerun `pnpm run render:tray-icon` in `apps/desktop` after
++ * changing the vector source.
+  */
+ 
+ import { readFile, writeFile } from 'node:fs/promises'
+@@ -16,10 +18,14 @@ import sharp from 'sharp'
+ /** Bitmap edge lengths bundled in the tray icon: 16 px at 100 % through 400 % display scale. */
+ export const TRAY_ICON_SIZES = [16, 20, 24, 32, 40, 48, 64] as const
+ 
+-/** Vector source and committed output of the tray icon. */
++/** Edge of the bitmap Linux ships; it is also the largest Windows size, so both come from one rendering. */
++export const TRAY_PNG_SIZE = 64
++
++/** Vector source, the committed Windows output, and the committed Linux bitmap. */
+ export const TRAY_ICON_PATHS = {
+   source: fileURLToPath(new URL('../resources/icon-windows.svg', import.meta.url)),
+   output: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)),
++  pngOutput: fileURLToPath(new URL('../resources/tray-linux.png', import.meta.url)),
+ } as const
+ 
+ /** Coordinate space of the vector source; sharp's SVG density is scaled against it. */
+@@ -117,7 +123,11 @@ function pngDimensions(png: Buffer): { width: number; height: number } {
+ async function main(): Promise<void> {
+   const entries = await renderTrayIconEntries(await readFile(TRAY_ICON_PATHS.source))
+   await writeFile(TRAY_ICON_PATHS.output, packIco(entries))
++  const largest = entries.find(entry => entry.size === TRAY_PNG_SIZE)
++  if (largest === undefined) throw new Error(`tray icon: no ${String(TRAY_PNG_SIZE)} px bitmap for the Linux tray`)
++  await writeFile(TRAY_ICON_PATHS.pngOutput, largest.png)
+   console.info(`tray icon: wrote ${TRAY_ICON_PATHS.output} with ${entries.map(entry => String(entry.size)).join(', ')} px bitmaps`)
++  console.info(`tray icon: wrote ${TRAY_ICON_PATHS.pngOutput} with the ${String(largest.size)} px bitmap`)
+ }
+ 
+ if (process.argv[1] !== undefined && import.meta.filename === resolve(process.argv[1])) await main()
+diff --git a/apps/desktop/src/icon-path.ts b/apps/desktop/src/icon-path.ts
+new file mode 100644
+index 0000000000..09f7f80a60
+--- /dev/null
++++ b/apps/desktop/src/icon-path.ts
+@@ -0,0 +1,36 @@
++/** Native artwork shared by the application's windows, About panel, and tray. */
++
++import { join } from 'node:path'
++import { app } from 'electron'
++
++/**
++ * Resolve the artwork Electron presents in native windows and the About panel.
++ * @returns The packaged PNG, or the development artwork beside the sources.
++ */
++export function desktopIconPath(): string {
++  return app.isPackaged
++    ? join(process.resourcesPath, 'icon.png')
++    : join(app.getAppPath(), 'resources', 'icon-windows.png')
++}
++
++/**
++ * Report whether the platform keeps a system tray icon; macOS returns through the Dock instead.
++ * @param platform - Operating system hosting Electron.
++ * @returns Whether the shell creates the tray.
++ */
++export function desktopHasTrayIcon(platform: NodeJS.Platform = process.platform): boolean {
++  return platform === 'win32' || platform === 'linux'
++}
++
++/**
++ * Resolve the tray artwork for the running platform.
++ * @returns The packaged Windows ICO or Linux PNG, or the development artwork beside the sources.
++ */
++export function desktopTrayIconPath(): string {
++  const windows = process.platform === 'win32'
++  if (!app.isPackaged) {
++    const development = windows ? 'tray-windows.ico' : 'tray-linux.png'
++    return join(app.getAppPath(), 'resources', development)
++  }
++  return join(process.resourcesPath, windows ? 'tray.ico' : 'tray.png')
++}
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index ede9ee2cb1..4c0d914c43 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -28,6 +28,7 @@ import {
+   type MenuItemConstructorOptions,
+ } from 'electron'
+ import { resolveDesktopPaths } from './paths.ts'
++import { desktopHasTrayIcon, desktopIconPath, desktopTrayIconPath } from './icon-path.ts'
+ import { DesktopProjectManager } from './project-manager.ts'
+ import { createDesktopSharedTextures } from './shared-texture/main.ts'
+ import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError } from './host-process.ts'
+@@ -292,6 +293,8 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+       // both activates the window and performs the clicked action.
+       acceptFirstMouse: true,
+     } : {}),
++    // Linux draws the application menu inside the window; the rows stay mounted for their accelerators.
++    ...(process.platform === 'linux' ? { autoHideMenuBar: true, icon: desktopIconPath() } : {}),
+     webPreferences: {
+       preload,
+       nodeIntegration: false,
+@@ -302,6 +305,11 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+       devTools: true,
+     },
+   })
++  if (process.platform === 'linux') {
++    // Hidden from the first frame, and Alt does not bring the bar back.
++    window.setAutoHideMenuBar(false)
++    window.setMenuBarVisibility(false)
++  }
+   window.webContents.setWindowOpenHandler(({ url }) => {
+     if (['http:', 'https:'].includes(new URL(url).protocol)) void shell.openExternal(url)
+     return { action: 'deny' }
+@@ -1241,8 +1249,7 @@ async function main(): Promise<void> {
+     updates.dispose()
+   })
+ 
+-  const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
+-    : join(process.resourcesPath, 'icon.png')
++  const applicationIconPath = desktopIconPath()
+   app.setAboutPanelOptions({
+     applicationName: 'DeepSeek Harness',
+     applicationVersion: app.getVersion(),
+@@ -1286,7 +1293,8 @@ async function main(): Promise<void> {
+       { role: 'hideOthers', label: currentDesktopLocale().messages.hideOtherApplications },
+       { role: 'unhide', label: currentDesktopLocale().messages.showAllApplications }, { type: 'separator' }]
+     : []
+-  const applicationItems = (): MenuItemConstructorOptions[] => [
++  // Linux hides its menu bar and lists these commands in the tray beside its own Open and Quit, so Quit stays separate.
++  const applicationCommands = (): MenuItemConstructorOptions[] => [
+     // Windows has no system About panel; Electron's fallback is a plain
+     // message box, so the shell shows its own dimmed dialog instead.
+     process.platform === 'win32'
+@@ -1312,6 +1320,8 @@ async function main(): Promise<void> {
+     { role: 'toggleDevTools', label: currentDesktopLocale().messages.toggleDevToolsMenu },
+     { type: 'separator' },
+     ...hideCommands,
++  ]
++  const applicationItems = (): MenuItemConstructorOptions[] => [...applicationCommands(),
+     { role: 'quit', ...(darwin ? { label: currentDesktopLocale().messages.quitApplication }
+       : process.platform === 'win32' ? { label: currentDesktopLocale().messages.exitApplication } : {}) },
+   ]
+@@ -1329,11 +1339,11 @@ async function main(): Promise<void> {
+     tray?.relabel()
+   }
+   refreshApplicationMenu()
+-  const trayIconPath = development ? join(app.getAppPath(), 'resources', 'tray-windows.ico') : join(process.resourcesPath, 'tray.ico')
+-  if (process.platform === 'win32') {
++  if (desktopHasTrayIcon()) {
+     // The tray is the way back to a hidden window; without it, relaunching the application still focuses it.
+     try {
+-      tray = new DesktopTray({ iconPath: trayIconPath, locale: currentDesktopLocale,
++      tray = new DesktopTray({ iconPath: desktopTrayIconPath(), locale: currentDesktopLocale,
++        applicationItems: process.platform === 'linux' ? applicationCommands : () => [],
+         open: () => { focusPrimaryWindow() }, quit: () => { app.quit() } })
+     } catch (error) { console.warn('desktop tray: unavailable', error) }
+   }
+@@ -1351,7 +1361,7 @@ async function main(): Promise<void> {
+     focus: () => { if (process.platform === 'darwin') app.focus({ steal: true }) },
+     // The task dialog draws its main icon at the system icon size; the multi-size ICO yields that
+     // size directly, where the 1024 px PNG would be scaled down by GDI.
+-    ...(process.platform === 'win32' ? { icon: nativeImage.createFromPath(trayIconPath) } : {}),
++    ...(process.platform === 'win32' ? { icon: nativeImage.createFromPath(desktopTrayIconPath()) } : {}),
+   })
+ 
+   if (process.platform === 'win32') {
+diff --git a/apps/desktop/src/tray.ts b/apps/desktop/src/tray.ts
+index b2ce416bbc..24c947886f 100644
+--- a/apps/desktop/src/tray.ts
++++ b/apps/desktop/src/tray.ts
+@@ -1,24 +1,33 @@
+-/** Windows system tray: the always-present way back to a hidden window and the explicit quit entry. */
++/** System tray on Windows and Linux: the always-present way back to a hidden window and the explicit quit entry. */
+ 
+-import { Menu, nativeImage, Tray } from 'electron'
++import { Menu, nativeImage, Tray, type MenuItemConstructorOptions } from 'electron'
+ import type { DesktopLocale } from './locale.ts'
+ 
+ /** Main-process actions the tray triggers; both run the same paths as the window and application menu. */
+ export interface DesktopTrayOptions {
+-  /** Multi-size ICO rendered by `scripts/render-tray-icon.ts`; Windows picks the bitmap for the display scale. */
++  /** The multi-size ICO on Windows, which picks the bitmap for the display scale; the single PNG on Linux. */
+   readonly iconPath: string
+   readonly locale: () => DesktopLocale
++  /** Commands listed between Open and Quit, read again on every {@link DesktopTray.relabel}; empty where the window offers them. */
++  readonly applicationItems: () => readonly MenuItemConstructorOptions[]
+   /** Show and focus the primary window. */
+   readonly open: () => void
+   /** Request quit through the same confirmation as every other quit entry. */
+   readonly quit: () => void
+ }
+ 
++/** Drop separators at both ends; Open and Quit are separated from the commands by the tray itself. */
++function innerCommands(items: readonly MenuItemConstructorOptions[]): MenuItemConstructorOptions[] {
++  const first = items.findIndex(item => item.type !== 'separator')
++  if (first === -1) return []
++  return items.slice(first, items.findLastIndex(item => item.type !== 'separator') + 1)
++}
++
+ /** Tray icon present for the whole run, not only while the window is hidden. */
+ export class DesktopTray {
+   private tray: Tray | undefined
+ 
+-  /** @param options - Icon path, locale reader, and the open and quit actions. */
++  /** @param options - Icon path, locale reader, application commands, and the open and quit actions. */
+   constructor(private readonly options: DesktopTrayOptions) {
+     const tray = new Tray(nativeImage.createFromPath(options.iconPath))
+     this.tray = tray
+@@ -31,10 +40,13 @@ export class DesktopTray {
+     const tray = this.tray
+     if (tray === undefined) return
+     const { messages } = this.options.locale()
++    const commands = innerCommands(this.options.applicationItems())
+     tray.setToolTip(messages.aboutProduct)
+     tray.setContextMenu(Menu.buildFromTemplate([
+       { label: messages.openApplication, click: () => { this.options.open() } },
+       { type: 'separator' },
++      ...commands,
++      ...(commands.length === 0 ? [] : [{ type: 'separator' } as const]),
+       { label: messages.quitApplication, click: () => { this.options.quit() } },
+     ]))
+   }
+diff --git a/apps/desktop/src/welcome-window.ts b/apps/desktop/src/welcome-window.ts
+index 61fda9e36a..9edba2d716 100644
+--- a/apps/desktop/src/welcome-window.ts
++++ b/apps/desktop/src/welcome-window.ts
+@@ -5,6 +5,7 @@ import { join } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+ import { app, BrowserWindow, ipcMain, type BrowserWindowConstructorOptions, type IpcMainInvokeEvent } from 'electron'
+ import type { DesktopLocale } from './locale.ts'
++import { desktopIconPath } from './icon-path.ts'
+ import { WELCOME_IPC, type WelcomeOperations } from './welcome-api.ts'
+ 
+ /**
+@@ -36,6 +37,8 @@ export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopL
+       titleBarOverlay: { color: '#00000000', symbolColor: '#0F1115', height: 42 },
+       backgroundMaterial: 'acrylic',
+     } as const : {}),
++    // Linux draws the application menu inside the window; the rows stay mounted for their accelerators.
++    ...(platform === 'linux' ? { autoHideMenuBar: true, icon: desktopIconPath() } as const : {}),
+     webPreferences: {
+       preload: fileURLToPath(new URL('./preload-welcome.cjs', import.meta.url)),
+       additionalArguments: [`--dsh-welcome-locale=${locale.id}`],
+@@ -59,6 +62,11 @@ let disposeActiveHandlers: (() => void) | undefined
+ export async function openWelcomeWindow(locale: DesktopLocale, operations: WelcomeOperations): Promise<BrowserWindow> {
+   const options = welcomeWindowOptions(process.platform, locale)
+   const window = new BrowserWindow(options)
++  if (process.platform === 'linux') {
++    // Hidden from the first frame, and Alt does not bring the bar back.
++    window.setAutoHideMenuBar(false)
++    window.setMenuBarVisibility(false)
++  }
+   disposeActiveHandlers?.()
+   let active = true
+   const disposeHandlers = (): void => {
+diff --git a/apps/desktop/tests/installer-packaging.spec.ts b/apps/desktop/tests/installer-packaging.spec.ts
+index a0288fcef6..e2095efeec 100644
+--- a/apps/desktop/tests/installer-packaging.spec.ts
++++ b/apps/desktop/tests/installer-packaging.spec.ts
+@@ -129,6 +129,25 @@ describe('installer preparation preserves application dependencies', () => {
+     }
+   })
+ 
++  it('packs the single-bitmap Linux tray icon beside the About artwork', async () => {
++    const env = {
++      DSH_DESKTOP_APP_ID: 'com.example.installer',
++      DSH_DESKTOP_TARGET_PLATFORM: 'linux',
++      DSH_DESKTOP_TARGET_ARCH: 'x64',
++      DSH_DESKTOP_UNSIGNED: '1',
++    }
++    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value)
++    try {
++      const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
++      const config = createElectronBuilderConfig(env, 'linux', 'x64')
++      expect(config.extraResources.map(resource => resource.to)).toEqual(['runtime', 'icon.png', 'tray.png'])
++      const trayIcon = config.extraResources.find(resource => resource.to === 'tray.png')
++      expect(readFileSync(trayIcon!.from)).toEqual(readFileSync(new URL('../resources/tray-linux.png', import.meta.url)))
++    } finally {
++      vi.unstubAllEnvs()
++    }
++  })
++
+   it('names unsigned Windows artifacts so they cannot pass for release builds', async () => {
+     const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
+     const config = createElectronBuilderConfig({
+diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
+index 33667a8cea..924ebba717 100644
+--- a/apps/desktop/tests/main-startup.spec.ts
++++ b/apps/desktop/tests/main-startup.spec.ts
+@@ -122,6 +122,8 @@ const harness = await vi.hoisted(async () => {
+     readonly setTitleBarOverlay = vi.fn()
+     readonly setVibrancy = vi.fn()
+     readonly setBackgroundColor = vi.fn()
++    readonly setAutoHideMenuBar = vi.fn()
++    readonly setMenuBarVisibility = vi.fn()
+     constructor(readonly options: { show: boolean; modal?: boolean }) {
+       super(); if (windowFailure !== undefined) throw windowFailure; windows.push(this)
+     }
+@@ -934,8 +936,8 @@ describe('desktop main startup', () => {
+     harness.ipcOn.mock.calls.find(([channel]) => channel === DESKTOP_IPC.localeChanged)![1](
+       { sender, senderFrame: sender.mainFrame }, nextLocale,
+     )
+-    const refreshed = platform === 'win32' ? applicationMenuItems()
+-      : harness.menu.mock.lastCall![0][0]!.submenu as MenuItemConstructorOptions[]
++    // The Linux tray builds its own menu after the application menu, so the lookup goes by the submenu.
++    const refreshed = applicationMenuItems()
+     expect(refreshed.filter(item => item.role === 'toggleDevTools' && item.visible !== false)).toEqual([
+       { role: 'toggleDevTools', label: nextLocale === 'en' ? en.toggleDevToolsMenu : zh.toggleDevToolsMenu },
+     ])
+@@ -1875,6 +1877,33 @@ describe('desktop main startup', () => {
+     expect(harness.trays[0]!.setContextMenu.mock.calls.length).toBe(relabels + 1)
+   })
+ 
++  it('lists the application menu commands in the Linux tray, whose menu bar is hidden', async () => {
++    vi.stubGlobal('process', { ...process, platform: 'linux', resourcesPath: 'desktop-test-resources' })
++    await readyWorkspace()
++    const window = harness.windows[0]!
++    expect(harness.trays).toHaveLength(1)
++    expect(harness.trays[0]!.image).toEqual({ path: join('desktop-test-resources', 'tray.png') })
++    const trayMenu = harness.menu.buildFromTemplate.mock.calls.map(call => call[0])
++      .findLast(items => items[0]?.label === 'Open DeepSeek Harness')!
++    expect(trayMenu.map(item => item.label ?? item.type)).toEqual([
++      'Open DeepSeek Harness', 'separator',
++      'About DeepSeek Harness', 'separator', 'Settings…', 'separator', 'Check for Updates…', 'separator', 'Developer tools', 'separator',
++      'Quit DeepSeek Harness',
++    ])
++    // The commands are the application menu's own items up to its trailing separator, in the state that menu has.
++    const appearance = (items: readonly MenuItemConstructorOptions[]) =>
++      items.map(({ label, type, role, enabled, accelerator }) => ({ label, type, role, enabled, accelerator }))
++    const commands = applicationMenuItems().filter(item => item.role !== 'quit' && item.visible !== false)
++    expect(appearance(trayMenu.slice(2, -2)))
++      .toEqual(appearance(commands.slice(0, commands.findLastIndex(item => item.type !== 'separator') + 1)))
++    window.show.mockClear()
++    harness.trays[0]!.emit('click')
++    expect(window.show).toHaveBeenCalledOnce()
++    expect(harness.app.quit).not.toHaveBeenCalled()
++    ;(trayMenu.at(-1)!.click as () => void)()
++    expect(harness.app.quit).toHaveBeenCalledOnce()
++  })
++
+   it('hides a macOS owner with a mandatory view without quitting or stopping the Host', async () => {
+     vi.stubGlobal('process', { ...process, platform: 'darwin' })
+     harness.embeddedPolicy = { origin: 'https://policy.example.com', allowedPageOrigins: ['https://downloads.example.com'] }
+diff --git a/apps/desktop/tests/tray-icon.spec.ts b/apps/desktop/tests/tray-icon.spec.ts
+index 6247c13ce6..8aa638923d 100644
+--- a/apps/desktop/tests/tray-icon.spec.ts
++++ b/apps/desktop/tests/tray-icon.spec.ts
+@@ -1,6 +1,6 @@
+ import { readFileSync } from 'node:fs'
+ import { describe, expect, it } from 'vitest'
+-import { packIco, TRAY_ICON_PATHS, TRAY_ICON_SIZES, unpackIco, type IcoEntry } from '../scripts/render-tray-icon.ts'
++import { packIco, TRAY_ICON_PATHS, TRAY_ICON_SIZES, TRAY_PNG_SIZE, unpackIco, type IcoEntry } from '../scripts/render-tray-icon.ts'
+ 
+ /** Smallest valid-looking PNG stream: signature plus an IHDR chunk declaring the given edge. */
+ function pngStub(width: number, height = width): Buffer {
+@@ -40,4 +40,12 @@ describe('tray icon packaging', () => {
+     expect(entries.map(entry => entry.size)).toEqual([...TRAY_ICON_SIZES])
+     for (const entry of entries) expect(entry.png.length).toBeGreaterThan(100)
+   })
++
++  it('ships the 64 px bitmap of that set as the committed Linux tray PNG', () => {
++    expect(TRAY_ICON_SIZES).toContain(TRAY_PNG_SIZE)
++    const entries = unpackIco(readFileSync(TRAY_ICON_PATHS.output))
++    const entry = entries.find(candidate => candidate.size === TRAY_PNG_SIZE)
++    expect(entry?.png.length).toBeGreaterThan(100)
++    expect(readFileSync(TRAY_ICON_PATHS.pngOutput)).toEqual(entry?.png)
++  })
+ })
+diff --git a/apps/desktop/tests/tray.spec.ts b/apps/desktop/tests/tray.spec.ts
+index 11c3a48865..be64e6f389 100644
+--- a/apps/desktop/tests/tray.spec.ts
++++ b/apps/desktop/tests/tray.spec.ts
+@@ -27,11 +27,11 @@ vi.mock('electron', () => ({
+ 
+ afterEach(() => { native.trays.length = 0; native.menus.length = 0; vi.clearAllMocks() })
+ 
+-function setup(locale = 'en') {
++function setup(locale = 'en', applicationItems: () => readonly MenuItemConstructorOptions[] = () => []) {
+   let current = resolveDesktopLocale(locale)
+   const open = vi.fn()
+   const quit = vi.fn()
+-  const tray = new DesktopTray({ iconPath: 'C:/app/resources/tray.ico', locale: () => current, open, quit })
++  const tray = new DesktopTray({ iconPath: 'C:/app/resources/tray.ico', locale: () => current, applicationItems, open, quit })
+   return { tray, open, quit, native: native.trays[0]!, setLocale: (next: string) => { current = resolveDesktopLocale(next) } }
+ }
+ 
+@@ -59,6 +59,35 @@ it('opens the window on a single click and routes menu entries to the open and q
+   expect(f.quit).toHaveBeenCalledOnce()
+ })
+ 
++it('lists the application commands between Open and Quit without separators at their edges', () => {
++  const settings = vi.fn()
++  const f = setup('zh', () => [
++    { type: 'separator' },
++    { label: '关于 DeepSeek Harness', role: 'about' },
++    { type: 'separator' },
++    { label: '设置…', click: settings },
++    { type: 'separator' },
++  ])
++  const menu = native.menus[0]!
++  expect(labels(menu)).toEqual([
++    '打开 DeepSeek Harness', 'separator', '关于 DeepSeek Harness', 'separator', '设置…', 'separator', '退出 DeepSeek Harness',
++  ])
++  ;(menu[4] as { click: () => void }).click()
++  expect(settings).toHaveBeenCalledOnce()
++  expect(f.open).not.toHaveBeenCalled()
++  expect(f.quit).not.toHaveBeenCalled()
++})
++
++it('reads the application commands again on every relabel', () => {
++  let enabled = false
++  const f = setup('en', () => [{ label: 'Settings…', enabled }])
++  expect(native.menus[0]![2]).toMatchObject({ label: 'Settings…', enabled: false })
++  enabled = true
++  f.tray.relabel()
++  expect(native.menus[1]![2]).toMatchObject({ label: 'Settings…', enabled: true })
++  expect(f.open).not.toHaveBeenCalled()
++})
++
+ it('relabels the menu in the current locale and ignores relabel after disposal', () => {
+   const f = setup()
+   f.setLocale('zh')
+diff --git a/apps/desktop/tests/welcome-startup.spec.ts b/apps/desktop/tests/welcome-startup.spec.ts
+index 9e365f932b..03ddefec38 100644
+--- a/apps/desktop/tests/welcome-startup.spec.ts
++++ b/apps/desktop/tests/welcome-startup.spec.ts
+@@ -84,6 +84,8 @@ vi.mock('electron', () => ({
+     moveTop = state.moveTopWorkspace
+     hide = vi.fn()
+     setBackgroundColor = vi.fn()
++    setAutoHideMenuBar = vi.fn()
++    setMenuBarVisibility = vi.fn()
+     show = state.showWorkspace
+     showInactive = state.showInactiveWorkspace
+     async loadURL(url: string) { state.contents = this.webContents; await state.loadWorkspace(url); this.ready?.() }
+diff --git a/apps/desktop/tests/welcome-window.spec.ts b/apps/desktop/tests/welcome-window.spec.ts
+index 6d2807c425..783567e390 100644
+--- a/apps/desktop/tests/welcome-window.spec.ts
++++ b/apps/desktop/tests/welcome-window.spec.ts
+@@ -33,6 +33,8 @@ function createWindow() {
+     isDestroyed: vi.fn().mockReturnValue(false),
+     destroy: vi.fn(),
+     show: vi.fn(),
++    setAutoHideMenuBar: vi.fn(),
++    setMenuBarVisibility: vi.fn(),
+     once: vi.fn<(name: string, callback: () => void) => void>(),
+   }
+ }
+@@ -72,6 +74,8 @@ describe('desktop welcome window', () => {
+       expect(options.backgroundColor).toBe('#FFFFFF')
+       expect(options.vibrancy).toBeUndefined()
+       expect(options.backgroundMaterial).toBeUndefined()
++      expect(options.autoHideMenuBar).toBe(true)
++      expect(options.icon).toMatch(/resources\/icon-windows\.png$/u)
+     }
+   })
+ 

@@ -1,0 +1,270 @@
+diff --git a/apps/cli/package.json b/apps/cli/package.json
+index 809df04a36..71cb65d21f 100644
+--- a/apps/cli/package.json
++++ b/apps/cli/package.json
+@@ -121,7 +121,8 @@
+     "@deepseek-ai/dsh-client-ui-connectors": "workspace:*",
+     "@deepseek-ai/dsh-office-frame-forwarding-bundle": "workspace:*",
+     "@deepseek-ai/dsh-session-auto-resume": "workspace:*",
+-    "@deepseek-ai/dsh-client-ui-exec-host": "workspace:*"
++    "@deepseek-ai/dsh-client-ui-exec-host": "workspace:*",
++    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-native": "workspace:*"
+   },
+   "devDependencies": {
+     "@deepseek-ai/dsh-brand": "workspace:*",
+diff --git a/packages/experimental/computer-use-cua-driver-native/cordis.patch.yml b/packages/experimental/computer-use-cua-driver-native/cordis.patch.yml
+new file mode 100644
+index 0000000000..29557afb6d
+--- /dev/null
++++ b/packages/experimental/computer-use-cua-driver-native/cordis.patch.yml
+@@ -0,0 +1,8 @@
++# Computer Use on Linux through the embedded Cua Driver SDK. Shipped profiles do
++# not include this layer; the Plugins page is the only switch. The registry row is
++# the one the Web composition leaves out while its own Cua provider is absent.
++- insert:
++    - id: computer-use
++      name: '@deepseek-ai/dsh-computer-use'
++    - id: cua-driver-native
++      name: '@deepseek-ai/dsh-experimental-computer-use-cua-driver-native'
+diff --git a/packages/experimental/computer-use-cua-driver-native/icon.svg b/packages/experimental/computer-use-cua-driver-native/icon.svg
+new file mode 100644
+index 0000000000..c2f7e66cb9
+--- /dev/null
++++ b/packages/experimental/computer-use-cua-driver-native/icon.svg
+@@ -0,0 +1,35 @@
++<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
++  <!--
++    Computer Use plugin icon.
++    Adapted from Lucide "mouse-pointer-click" (https://lucide.dev/icons/mouse-pointer-click).
++    Changes: solid-filled pointer, project palette, 36x36 canvas.
++
++    ISC License
++    Copyright (c) 2026 Lucide Icons and Contributors
++    https://github.com/lucide-icons/lucide/blob/main/LICENSE
++
++    Permission to use, copy, modify, and/or distribute this software for any
++    purpose with or without fee is hereby granted, provided that the above
++    copyright notice and this permission notice appear in all copies.
++    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
++    WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
++    MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
++    ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
++    WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
++    ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
++    OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
++  -->
++  <g transform="translate(4.036 4.036) scale(1.2201)">
++    <path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z" fill="url(#g)" stroke="url(#g)" stroke-width="2" stroke-linejoin="round" />
++    <path d="M14 4.1 12 6" stroke="#51CFDB" stroke-width="2" stroke-linecap="round" />
++    <path d="m5.1 8-2.9-.8" stroke="#51CFDB" stroke-width="2" stroke-linecap="round" />
++    <path d="m6 12-1.9 2" stroke="#51CFDB" stroke-width="2" stroke-linecap="round" />
++    <path d="M7.2 2.2 8 5.1" stroke="#51CFDB" stroke-width="2" stroke-linecap="round" />
++  </g>
++  <defs>
++    <linearGradient id="g" x1="9" y1="9" x2="21" y2="21" gradientUnits="userSpaceOnUse">
++      <stop stop-color="#86B8F5" />
++      <stop offset="1" stop-color="#5269E1" />
++    </linearGradient>
++  </defs>
++</svg>
+diff --git a/packages/experimental/computer-use-cua-driver-native/package.json b/packages/experimental/computer-use-cua-driver-native/package.json
+index 1c4fd81c20..99c3f4ae3f 100644
+--- a/packages/experimental/computer-use-cua-driver-native/package.json
++++ b/packages/experimental/computer-use-cua-driver-native/package.json
+@@ -2,6 +2,7 @@
+   "name": "@deepseek-ai/dsh-experimental-computer-use-cua-driver-native",
+   "description": "Experimental computer-use provider embedding the Cua Driver native npm SDK",
+   "version": "0.3.0-rc.4",
++  "icon": "./icon.svg",
+   "publishConfig": {
+     "access": "public"
+   },
+@@ -23,11 +24,13 @@
+     "./locale/*.json": "./locale/*.json"
+   },
+   "files": [
++    "icon.svg",
+     "locale/*.json",
+     "lib/index.js",
+     "lib/types/**/*.d.ts",
+     "lib/types/**/*.d.ts.map",
+     "lib/**/*.js.map",
++    "cordis.patch.yml",
+     "src"
+   ],
+   "license": "MIT",
+@@ -40,6 +43,7 @@
+   },
+   "dependencies": {
+     "@deepseek-ai/dsh-brand": "workspace:*",
++    "@deepseek-ai/dsh-computer-use": "workspace:*",
+     "@deepseek-ai/dsh-mcp-client": "workspace:*",
+     "@deepseek-ai/schemastery": "workspace:~",
+     "@trycua/cua-driver": "0.28.0",
+@@ -65,5 +69,11 @@
+     "@deepseek-ai/dsh-tools": "workspace:*",
+     "@deepseek-ai/dsh-error": "workspace:*",
+     "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
++  },
++  "dsh": {
++    "bundle": {
++      "patch": "./cordis.patch.yml",
++      "platforms": ["linux"]
++    }
+   }
+ }
+diff --git a/packages/experimental/computer-use-cua-driver-native/src/index.ts b/packages/experimental/computer-use-cua-driver-native/src/index.ts
+index 42f74d8931..1f274eb91f 100644
+--- a/packages/experimental/computer-use-cua-driver-native/src/index.ts
++++ b/packages/experimental/computer-use-cua-driver-native/src/index.ts
+@@ -3,6 +3,7 @@
+  * @module @deepseek-ai/dsh-experimental-computer-use-cua-driver-native
+  */
+ 
++import { createRequire } from 'node:module'
+ import type { Context } from '@deepseek-ai/cordis'
+ import Schema from '@deepseek-ai/schemastery'
+ import { brandString } from '@deepseek-ai/dsh-brand'
+@@ -44,6 +45,32 @@ Prefer background delivery. A refusal does not authorize a foreground retry. Ver
+ 
+ On macOS, cursor-overlay operations may return facility_unavailable even when screenshots and input work.`
+ 
++/**
++ * Map an ASAR path to its physical unpacked copy for the native library the dynamic loader opens.
++ * @param path - Filesystem path, including paths with Windows separators.
++ * @returns The path with its first `.asar` segment replaced by `.asar.unpacked`; already-unpacked paths stay unchanged.
++ */
++export function unpackedPath(path: string): string {
++  return path.replace(/\.asar(?=[\\/]|$)/, '.asar.unpacked')
++}
++
++/**
++ * Point the SDK's own library resolver at the unpacked copy of its native library. The Desktop packs the runtime into
++ * an ASAR archive, which the dynamic loader cannot read, and keeps native files beside it unpacked; the SDK resolves
++ * its library from its own location and would hand the loader a path inside the archive.
++ */
++export function unpackSdkLibrary(): void {
++  const sdk = createRequire(import.meta.resolve('@trycua/cua-driver'))
++  const resolver = sdk('@ubjs/node/typescript/dist/resolve-lib.js') as {
++    resolveLibPath: ((options: unknown) => string) & { unpacked?: true }
++  }
++  if (resolver.resolveLibPath.unpacked === true) return
++  const resolve = resolver.resolveLibPath.bind(resolver)
++  const unpacked: typeof resolver.resolveLibPath = options => unpackedPath(resolve(options))
++  unpacked.unpacked = true
++  resolver.resolveLibPath = unpacked
++}
++
+ /**
+  * Own one native runtime and expose its catalog through the MCP result adapter.
+  * Startup failures roll back every registration. Unload removes tools, aborts
+@@ -89,6 +116,7 @@ export async function apply(ctx: Context): Promise<void> {
+ 
+   /** The child owns tool registrations; the outer effect owns native teardown. */
+   async function mountRuntime(inner: Context): Promise<void> {
++    unpackSdkLibrary()
+     const { CuaDriver } = await import('@trycua/cua-driver')
+     lifetime.signal.throwIfAborted()
+     // The generated constructor returns its class with an owned binding handle,
+diff --git a/packages/experimental/computer-use-cua-driver-native/tests/unpacked-path.spec.ts b/packages/experimental/computer-use-cua-driver-native/tests/unpacked-path.spec.ts
+new file mode 100644
+index 0000000000..05473400cf
+--- /dev/null
++++ b/packages/experimental/computer-use-cua-driver-native/tests/unpacked-path.spec.ts
+@@ -0,0 +1,32 @@
++/** The SDK's library path follows the Desktop's unpacked native files out of the ASAR archive. */
++import { createRequire } from 'node:module'
++import { describe, expect, it } from 'vitest'
++import { unpackedPath, unpackSdkLibrary } from '../src/index.ts'
++
++const archive = '/opt/DeepSeek Harness/resources/app.asar/dsh/node_modules/@trycua/cua-driver-linux-x64-gnu/libcua_driver_sdk.so'
++
++describe('unpacked library path', () => {
++  it('replaces the first ASAR segment and leaves every other path alone', () => {
++    expect(unpackedPath(archive)).toBe(archive.replace('app.asar/', 'app.asar.unpacked/'))
++    expect(unpackedPath('/home/me/dsh/libcua_driver_sdk.so')).toBe('/home/me/dsh/libcua_driver_sdk.so')
++    expect(unpackedPath(unpackedPath(archive))).toBe(unpackedPath(archive))
++    expect(unpackedPath('C:\\app\\resources\\app.asar\\dsh\\libcua_driver_sdk.so'))
++      .toBe('C:\\app\\resources\\app.asar.unpacked\\dsh\\libcua_driver_sdk.so')
++  })
++
++  it('makes the SDK resolver answer with the unpacked copy, however often it runs', () => {
++    const sdk = createRequire(import.meta.resolve('@trycua/cua-driver'))
++    const resolverPath = sdk.resolve('@ubjs/node/typescript/dist/resolve-lib.js')
++    const resolver = sdk(resolverPath) as { resolveLibPath: (options: unknown) => string }
++    const request = () => ({
++      crateName: 'cua_driver_sdk', callerUrl: import.meta.resolve('@trycua/cua-driver'),
++      npmPackageBase: '@trycua/cua-driver-', tripleStyle: 'node',
++    })
++    const before = resolver.resolveLibPath(request())
++    unpackSdkLibrary()
++    const after = resolver.resolveLibPath(request())
++    unpackSdkLibrary()
++    expect(after).toBe(unpackedPath(before))
++    expect(resolver.resolveLibPath(request())).toBe(after)
++  })
++})
+diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/official-bundles/src/bundles.ts
+index 27a240e94c..aa2aa23629 100644
+--- a/packages/util/official-bundles/src/bundles.ts
++++ b/packages/util/official-bundles/src/bundles.ts
+@@ -84,6 +84,7 @@ export const OPTIONAL_BUNDLES: readonly string[] = [
+   '@deepseek-ai/dsh-session-auto-resume',
+   '@deepseek-ai/dsh-client-ui-connectors',
+   '@deepseek-ai/dsh-client-ui-exec-host',
++  '@deepseek-ai/dsh-experimental-computer-use-cua-driver-native',
+ ]
+ 
+ /** Public DSH release members available through the ordinary on-demand bundle installer. */
+diff --git a/packages/util/official-bundles/src/plugin-manager.ts b/packages/util/official-bundles/src/plugin-manager.ts
+index eba57e054f..d4ca21f93b 100644
+--- a/packages/util/official-bundles/src/plugin-manager.ts
++++ b/packages/util/official-bundles/src/plugin-manager.ts
+@@ -69,6 +69,7 @@ export const MORE_BUNDLES: readonly string[] = [
+   '@deepseek-ai/dsh-session-auto-resume',
+   '@deepseek-ai/dsh-subagent-codex',
+   '@deepseek-ai/dsh-subagent-claude-code',
++  '@deepseek-ai/dsh-experimental-computer-use-cua-driver-native',
+ ]
+ 
+ /** Official bundles the plugin manager marks with the Experimental badge. */
+@@ -92,4 +93,5 @@ export const EXPERIMENTAL_BUNDLES: ReadonlySet<string> = new Set([
+   '@deepseek-ai/dsh-client-ui-connectors',
+   '@deepseek-ai/dsh-client-ui-exec-host',
+   '@deepseek-ai/dsh-office-frame-forwarding-bundle',
++  '@deepseek-ai/dsh-experimental-computer-use-cua-driver-native',
+ ])
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index bf3fb01193..e3b385a4e1 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -435,6 +435,9 @@ importers:
+       '@deepseek-ai/dsh-experimental-badge-skill-bundle':
+         specifier: workspace:*
+         version: link:../../packages/experimental/badge-skill-bundle
++      '@deepseek-ai/dsh-experimental-computer-use-cua-driver-native':
++        specifier: workspace:*
++        version: link:../../packages/experimental/computer-use-cua-driver-native
+       '@deepseek-ai/dsh-experimental-cot-translation-bundle':
+         specifier: workspace:*
+         version: link:../../packages/experimental/cot-translation-bundle
+@@ -13210,6 +13213,9 @@ importers:
+       '@deepseek-ai/dsh-brand':
+         specifier: workspace:*
+         version: link:../../util/brand
++      '@deepseek-ai/dsh-computer-use':
++        specifier: workspace:*
++        version: link:../../computer-use/computer-use
+       '@deepseek-ai/dsh-mcp-client':
+         specifier: workspace:*
+         version: link:../../mcp/mcp-client
+@@ -13247,9 +13253,6 @@ importers:
+       '@deepseek-ai/dsh-attachment-local':
+         specifier: workspace:*
+         version: link:../../attachment/attachment-local
+-      '@deepseek-ai/dsh-computer-use':
+-        specifier: workspace:*
+-        version: link:../../computer-use/computer-use
+       '@deepseek-ai/dsh-error':
+         specifier: workspace:*
+         version: link:../../util/error

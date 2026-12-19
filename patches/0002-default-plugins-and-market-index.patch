@@ -1,0 +1,40 @@
+diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
+index e8e7d5affe..683fc91997 100644
+--- a/apps/desktop/src/project-manager.ts
++++ b/apps/desktop/src/project-manager.ts
+@@ -29,7 +29,16 @@ const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
+ const DSH_PACKAGE = '@deepseek-ai/dsh'
+ const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
+ const WEB_PROFILE = PROFILE_TEMPLATES.web as ProfileTemplate
+-const DESKTOP_BUNDLES = [...WEB_PROFILE.bundles, DESKTOP_HOST_PACKAGE]
++/** Optional bundles this build enables for every new Desktop profile. */
++const DESKTOP_DEFAULT_OPTIONAL_BUNDLES = [
++  '@deepseek-ai/dsh-experimental-terminal-bundle',
++  '@deepseek-ai/dsh-experimental-session-search',
++  '@deepseek-ai/dsh-timeline',
++  '@deepseek-ai/dsh-session-auto-resume',
++  '@deepseek-ai/dsh-experimental-plugin-market-bundle',
++  '@deepseek-ai/dsh-client-ui-connectors',
++] as const
++const DESKTOP_BUNDLES = [...WEB_PROFILE.bundles, DESKTOP_HOST_PACKAGE, ...DESKTOP_DEFAULT_OPTIONAL_BUNDLES]
+ const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
+ function writeJson(path: string, value: unknown): void {
+   writeFileSync(path, `${JSON.stringify(value, undefined, 2)}\n`, { mode: 0o600 })
+diff --git a/packages/experimental/plugin-market-bundle/cordis.patch.yml b/packages/experimental/plugin-market-bundle/cordis.patch.yml
+index 256f8c2300..8c273bd541 100644
+--- a/packages/experimental/plugin-market-bundle/cordis.patch.yml
++++ b/packages/experimental/plugin-market-bundle/cordis.patch.yml
+@@ -2,9 +2,13 @@
+ # user configures and the Web Discover tab of the Plugins page. The
+ # `plugin_market` tool row in the Creator preset registers its tool only
+ # while this service is mounted.
++# `indexes` seeds this build's default source; the Settings entry replaces it once written.
+ - insert:
+     - id: plugin-market
+       name: '@deepseek-ai/dsh-plugin-market'
+       disabled: !!js "!ctx.get('profileContext')"
++      config:
++        indexes:
++          - https://cdn.dsh.so/market/top-rank.json
+     - id: ui-plugin-market
+       name: '@deepseek-ai/dsh-client-ui-plugin-market'

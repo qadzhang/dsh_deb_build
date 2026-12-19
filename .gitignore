@@ -1,0 +1,12 @@
+# 下载缓存与工具垫片，运行脚本时自动生成
+cache/
+.tools/
+
+# 最终产物默认不入库，原因见 README“关于 dist/ 是否提交到 GIT”
+dist/*
+!dist/.gitkeep
+
+# 编辑器和系统留下的杂项
+*~
+*.swp
+.DS_Store

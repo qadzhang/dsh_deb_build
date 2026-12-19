@@ -1,0 +1,17 @@
+diff --git a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx b/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+index ba7703be15..a5643af990 100644
+--- a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
++++ b/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+@@ -1674,10 +1674,11 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
+   const noticeLine = state.notice === null || state.notice.kind === 'refresh-failed' ? null : noticeText(state.notice, t)
+ 
+   const desktop = 'dshDesktop' in globalThis
++  // A local build may ship third-party bundles with the installation; they are listed like the official ones it ships.
+   const listed = state.packages.filter(pkg => !HIDDEN_BUNDLES.has(pkg.name)
+     && (desktop || !DESKTOP_ONLY_BUNDLES.has(pkg.name))
+     && (pkg.listedByDefault !== false || pkg.enabled || pkg.installed || rowsRunning(pkg))
+-    && (pkg.installed || pkg.official || pkg.error !== undefined))
++    && (pkg.installed || pkg.official || pkg.availability === 'installation' || pkg.error !== undefined))
+   const mine = listed.filter(pkg => !pkg.official)
+   const official = listed.filter(pkg => pkg.official)
+   // Both lists read one order over the eligible bundles: the main list holds the always-held ones plus the held-back
